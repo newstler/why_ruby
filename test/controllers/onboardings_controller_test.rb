@@ -6,6 +6,16 @@ class OnboardingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to github_auth_with_return_path
   end
 
+  test "stores return_to as valid UTF-8 when the query string has raw non-ASCII bytes" do
+    get onboarding_path, env: { "QUERY_STRING" => "location=Bucure\xC8\x99ti".b }
+
+    assert_redirected_to github_auth_with_return_path
+    return_to = session[:return_to]
+    assert_equal Encoding::UTF_8, return_to.encoding
+    assert return_to.valid_encoding?
+    assert_includes return_to, "București"
+  end
+
   test "shows onboarding form for un-onboarded user" do
     user = users(:user_no_testimonial)
     sign_in(user)

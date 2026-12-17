@@ -35,7 +35,7 @@ class ApplicationController < ActionController::Base
 
   def authenticate_user!
     unless user_signed_in?
-      session[:return_to] = request.original_url if request.get?
+      session[:return_to] = helpers.safe_original_url if request.get?
       redirect_to github_auth_with_return_path, alert: "Please sign in with GitHub to continue."
     end
   end
