@@ -20,7 +20,7 @@
   </head>
 
   <body class="body-bg">
-    <% if nullitics_enabled? %><noscript><img src="https://nullitics.com/n.gif?u=<%= request.original_url %><%= "&c=#{cc}" if cc.present? %>" alt="" style="position:absolute;left:-9999px" /></noscript><% end %>
+    <% if nullitics_enabled? %><noscript><img src="https://nullitics.com/n.gif?u=<%= safe_original_url %><%= "&c=#{cc}" if cc.present? %>" alt="" style="position:absolute;left:-9999px" /></noscript><% end %>
     <%= render "shared/flash" %>
 
     <main class="min-h-screen flex items-center justify-center p-4">

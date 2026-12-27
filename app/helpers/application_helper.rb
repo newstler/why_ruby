@@ -56,6 +56,13 @@ module ApplicationHelper
     end
   end
 
+  # Current URL as valid UTF-8. Rack returns BINARY strings when clients send raw
+  # (unescaped) non-ASCII bytes in the query, which raises Encoding::CompatibilityError
+  # when interpolated into the UTF-8 view buffer.
+  def safe_original_url
+    request.original_url.dup.force_encoding(Encoding::UTF_8).scrub
+  end
+
   # ── Markdown ──
 
   class MarkdownRenderer < Redcarpet::Render::HTML

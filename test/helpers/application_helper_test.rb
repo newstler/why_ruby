@@ -64,4 +64,27 @@ class ApplicationHelperTest < ActionView::TestCase
 
     assert_includes result, 'href="https://github.com/rubyonrails"'
   end
+
+  test "safe_original_url returns UTF-8 for binary-encoded original_url with raw non-ASCII bytes" do
+    stub_original_url("https://rubycommunity.org/kaspth?location=København,+DK".b)
+
+    result = safe_original_url
+
+    assert_equal Encoding::UTF_8, result.encoding
+    assert result.valid_encoding?
+    assert_includes result, "København"
+    assert_nothing_raised { +"é" << result }
+  end
+
+  test "safe_original_url scrubs invalid UTF-8 bytes" do
+    stub_original_url("https://example.com/?q=\xFF\xFE".b)
+
+    assert safe_original_url.valid_encoding?
+  end
+
+  private
+
+  def stub_original_url(url)
+    request.define_singleton_method(:original_url) { url }
+  end
 end
