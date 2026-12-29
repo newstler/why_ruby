@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -107,6 +107,34 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["user_id"], name: "index_comments_on_user_id"
   end
 
+  create_table "contributed_repositories", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.boolean "available", default: true, null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.boolean "fork", default: false, null: false
+    t.string "github_id", null: false
+    t.string "language"
+    t.integer "merged_prs_count", default: 0, null: false
+    t.string "name_with_owner", null: false
+    t.datetime "refreshed_at"
+    t.integer "stars", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_id"], name: "index_contributed_repositories_on_github_id", unique: true
+  end
+
+  create_table "contribution_snapshots", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "merged_prs_count", default: 0, null: false
+    t.date "recorded_on", null: false
+    t.integer "repos_count", default: 0, null: false
+    t.float "score", default: 0.0, null: false
+    t.float "score_today", default: 0.0, null: false
+    t.integer "stars", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["user_id", "recorded_on"], name: "index_contribution_snapshots_on_user_id_and_recorded_on", unique: true
+  end
+
   create_table "friendly_id_slugs", force: :cascade do |t|
     t.datetime "created_at"
     t.string "scope"
@@ -139,6 +167,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["team_id"], name: "index_memberships_on_team_id"
     t.index ["user_id", "team_id"], name: "index_memberships_on_user_id_and_team_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "merged_pull_requests", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "merged_at", null: false
+    t.integer "number", null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["contributed_repository_id"], name: "index_merged_pull_requests_on_contributed_repository_id"
+    t.index ["user_id", "contributed_repository_id", "number"], name: "index_merged_pull_requests_uniqueness", unique: true
   end
 
   create_table "messages", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
@@ -579,6 +618,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.text "bio"
     t.text "bio_html"
     t.string "company"
+    t.integer "contributed_repos_count", default: 0, null: false
+    t.float "contribution_score", default: 0.0, null: false
+    t.float "contribution_score_today", default: 0.0, null: false
+    t.datetime "contributions_synced_at"
     t.datetime "created_at", null: false
     t.string "cross_domain_token"
     t.datetime "cross_domain_token_expires_at"
@@ -631,9 +674,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
   add_foreign_key "chats", "users"
   add_foreign_key "comments", "posts"
   add_foreign_key "comments", "users"
+  add_foreign_key "contribution_snapshots", "users"
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"
+  add_foreign_key "merged_pull_requests", "contributed_repositories"
+  add_foreign_key "merged_pull_requests", "users"
   add_foreign_key "messages", "chats"
   add_foreign_key "messages", "models"
   add_foreign_key "posts", "categories"

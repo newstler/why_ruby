@@ -5,6 +5,7 @@ class User < ApplicationRecord
   include Costable if defined?(Costable)
   include User::Geocodable
   include User::GithubSyncable
+  include User::Contributing
 
   # Associations
   has_many :posts, dependent: :destroy
