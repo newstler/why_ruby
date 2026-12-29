@@ -11,8 +11,7 @@ class ContributedRepository < ApplicationRecord
     where(language: "Ruby").or(where(refreshed_at: nil)).or(where(refreshed_at: ...6.days.ago))
   }
 
-  def url =
- "https://github.com/#{name_with_owner}"
+  def url = "https://github.com/#{name_with_owner}"
 
   def owner_login = name_with_owner.split("/").first
 
