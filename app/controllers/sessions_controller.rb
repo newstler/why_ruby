@@ -13,7 +13,7 @@ class SessionsController < ApplicationController
 
   def create
     email = params.expect(session: :email)[:email]
-    user = User.find_by(email: email)
+    user = User.identifiable_by_email.find_by(email: email)
 
     # Create user if doesn't exist (first magic link creates the account)
     # Name is collected during onboarding after first login

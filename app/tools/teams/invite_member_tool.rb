@@ -22,7 +22,7 @@ module Teams
         return error_response("Admin access required to invite members", code: "forbidden")
       end
 
-      user = User.find_or_initialize_by(email: email)
+      user = User.identifiable_by_email.find_or_initialize_by(email: email)
       if user.new_record?
         user.name = email.split("@").first.titleize
         user.save!

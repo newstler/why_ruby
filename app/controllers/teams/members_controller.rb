@@ -16,10 +16,13 @@ class Teams::MembersController < ApplicationController
 
   def create
     email = params[:email]
-    user = User.find_or_initialize_by(email: email)
+    user = User.identifiable_by_email.find_or_initialize_by(email: email)
 
     # Name is collected during onboarding after first login
-    user.save! if user.new_record?
+    unless user.persisted? || user.save
+      redirect_to team_members_path(current_team), alert: t("controllers.teams.members.cannot_invite")
+      return
+    end
 
     if user.member_of?(current_team)
       redirect_to team_members_path(current_team), alert: t("controllers.teams.members.already_member")

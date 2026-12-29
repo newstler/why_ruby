@@ -75,6 +75,7 @@ en:
           notice: "%{language} removed from team languages"
       members:
         already_member: This user is already a member of the team
+        cannot_invite: That address can't be invited
         cannot_remove_last_owner: Cannot remove the last owner
         create:
           notice: Invitation sent to %{email}
