@@ -52,7 +52,8 @@ module Middleware
     private
 
     # SQLite cuts inlined SQL strings at a NUL byte, so slug lookups raise
-    # "unrecognized token". No legitimate URL contains one.
+    # "unrecognized token". No legitimate URL contains one. Answered with 400, not
+    # 403: the path is malformed rather than a probe for something forbidden.
     def null_byte?(path)
       path.include?("%00") || path.include?("\0")
     end
