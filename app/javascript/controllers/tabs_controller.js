@@ -13,8 +13,8 @@ export default class extends Controller {
     if (hash && validTabs.includes(hash)) {
       this.activeValue = hash
     } else if (!this.activeValue) {
-      // Default to projects if no hash and no value
-      this.activeValue = "projects"
+      // Default to projects, or the first tab when there are none
+      this.activeValue = validTabs.includes("projects") ? "projects" : validTabs[0]
     }
     
     this.updateDisplay()

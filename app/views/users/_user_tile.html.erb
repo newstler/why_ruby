@@ -21,10 +21,13 @@
           <%= user.display_name %>
         </h2>
         <% unless local_assigns[:minimal] %>
-          <% total_stars = user.respond_to?(:total_github_stars) ? user.total_github_stars.to_i : 0 %>
-          <% if total_stars > 0 %>
-            <%= render "shared/star_rating", count: total_stars, gained: user.stars_gained.to_i, compact: local_assigns[:compact] %>
-          <% end %>
+          <div class="flex items-baseline gap-x-3 flex-shrink-0">
+            <%= render "shared/contribution_score", score: user.contribution_score, size: local_assigns[:compact] ? "text-xs md:text-sm" : "text-sm" %>
+            <% total_stars = user.respond_to?(:total_github_stars) ? user.total_github_stars.to_i : 0 %>
+            <% if total_stars > 0 %>
+              <%= render "shared/star_rating", count: total_stars, gained: user.stars_gained.to_i, compact: local_assigns[:compact] %>
+            <% end %>
+          </div>
         <% end %>
       </div>
 

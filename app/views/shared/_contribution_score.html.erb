@@ -1,0 +1,13 @@
+<%#
+  Contribution points next to a user's stars; renders nothing below 1 point.
+  Locals:
+    - score: the user's contribution score
+    - size: (optional) classes for the number
+    - icon: (optional) classes for the icon
+%>
+<% if score.to_f.round >= 1 %>
+  <span class="flex items-center text-emerald-600 whitespace-nowrap flex-shrink-0 <%= local_assigns[:size] || "text-sm" %>" title="<%= t("shared.contribution_score.title") %>">
+    <%= inline_svg_tag "pull-request.svg", class: "#{local_assigns[:icon] || "w-4 h-4"} mr-0.5" %>
+    <span class="font-semibold text-gray-500"><%= score.round %></span>
+  </span>
+<% end %>

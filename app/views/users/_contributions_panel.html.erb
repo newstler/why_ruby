@@ -1,0 +1,8 @@
+<%#
+  Repositories a user has merged pull requests in.
+  Locals:
+    - contributions: User::Contributing::Contribution objects, highest points first
+%>
+<div id="contributions_panel" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+  <%= render partial: "users/contribution_tile", collection: contributions, as: :contribution %>
+</div>

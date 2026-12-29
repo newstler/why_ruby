@@ -1,0 +1,24 @@
+<%#
+  One contributed repository.
+  Locals:
+    - contribution: a User::Contributing::Contribution
+%>
+<% repository = contribution.repository %>
+<%= link_to safe_external_url(repository.url), target: "_blank", rel: "noopener",
+    class: "group block bg-white shadow-md rounded-lg p-6 hover:shadow-2xl hover:scale-[1.02] transform transition-all duration-300 ease-out" do %>
+  <div class="flex items-start justify-between gap-2 mb-2">
+    <h3 class="text-xl font-semibold text-gray-900 group-hover:text-red-600 transition-colors min-w-0 break-words"><%= repository.name_with_owner %></h3>
+    <%= render "shared/star_rating", count: repository.stars %>
+  </div>
+
+  <% if repository.description.present? %>
+    <p class="text-gray-600 mb-4 break-words"><%= repository.description %></p>
+  <% end %>
+
+  <div class="flex items-center justify-between gap-2 text-xs text-gray-500">
+    <span><%= t("users.contribution_tile.merged", mine: contribution.merged_count, total: repository.merged_prs_count) %></span>
+    <span class="font-semibold text-emerald-600">
+      <%= t("users.contribution_tile.points", points: number_with_precision(contribution.points, precision: contribution.points < 10 ? 1 : 0, strip_insignificant_zeros: true)) %>
+    </span>
+  </div>
+<% end %>

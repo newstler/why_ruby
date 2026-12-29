@@ -125,6 +125,8 @@ class UsersController < ApplicationController
     @project_sort = params[:project_sort].presence || "fresh"
     @project_dir = params[:project_dir] == "asc" ? "asc" : "desc"
     @ruby_repos = sort_projects(@ruby_repos)
+
+    @contributions = @user.contributions
   end
 
   private
@@ -154,7 +156,16 @@ class UsersController < ApplicationController
 
     case @sort
     when "trending"
-      scope.order(stars_gained: direction, github_stars_sum: direction)
+      # Today's stars plus today's contribution points; ties go to the all-time totals.
+      sql_direction = direction == :asc ? "ASC" : "DESC"
+      scope.order(
+        Arel.sql("stars_gained + contribution_score_today #{sql_direction}"),
+        Arel.sql("COALESCE(github_stars_sum, 0) + contribution_score #{sql_direction}")
+      )
+    when "contributions"
+      scope.order(contribution_score: direction, github_stars_sum: direction)
+    when "contributions_today"
+      scope.order(contribution_score_today: direction, contribution_score: direction)
     when "new"
       scope.order(created_at: direction)
     when "old"

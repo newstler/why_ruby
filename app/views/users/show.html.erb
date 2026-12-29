@@ -126,6 +126,8 @@
               <!-- Name and stars row -->
               <div class="flex items-baseline justify-between gap-2 mb-1">
                 <h1 class="text-3xl font-bold text-gray-900"><%= @user.display_name %></h1>
+                <div class="flex items-baseline gap-4 flex-shrink-0">
+                <%= render "shared/contribution_score", score: @user.contribution_score, size: "text-lg", icon: "w-5 h-5" %>
                 <% if total_stars > 0 %>
                   <span class="relative flex items-center text-amber-500 whitespace-nowrap flex-shrink-0">
                     <%= inline_svg_tag "star.svg", class: "w-5 h-5 mr-1" %>
@@ -135,6 +137,7 @@
                     <% end %>
                   </span>
                 <% end %>
+                </div>
               </div>
 
               <!-- Social Links -->
@@ -222,7 +225,8 @@
     <% has_projects = @ruby_repos.any? || @hidden_repos.any? %>
     <% has_posts = @user.published_posts_count > 0 %>
     <% has_comments = @user.published_comments_count > 0 %>
-    <% if has_projects || has_posts || has_comments %>
+    <% has_contributions = @contributions.any? %>
+    <% if has_projects || has_contributions || has_posts || has_comments %>
     <div class="flex flex-col md:flex-row md:items-end md:justify-between mt-14">
     <nav class="flex flex-wrap gap-x-6 lg:gap-x-8 gap-y-2" aria-label="Tabs">
       <% if has_projects %>
@@ -236,6 +240,21 @@
         <span>Projects</span>
         <span id="projects_count" class="bg-gray-100 text-gray-700 px-2 lg:px-2.5 py-0.5 rounded-full text-xs lg:text-base font-semibold">
           <%= @ruby_repos.size %>
+        </span>
+      </a>
+      <% end %>
+
+      <% if has_contributions %>
+      <a href="#"
+         data-tabs-target="tab"
+         data-tabs-name="contributions"
+         data-action="click->tabs#switch"
+         class="text-gray-500 hover:text-gray-700 whitespace-nowrap py-3 lg:py-4 px-1 border-b-2 lg:border-b-4 border-transparent font-semibold text-base lg:text-2xl transition-all duration-200 flex items-center gap-2"
+         role="tab"
+         aria-selected="false">
+        <span><%= t("users.show.contributions_tab") %></span>
+        <span class="bg-gray-100 text-gray-700 px-2 lg:px-2.5 py-0.5 rounded-full text-xs lg:text-base font-semibold">
+          <%= @contributions.size %>
         </span>
       </a>
       <% end %>
@@ -322,12 +341,19 @@
     <% end %>
 
     <!-- Tab Panels -->
-    <% if has_projects || has_posts || has_comments %>
+    <% if has_projects || has_contributions || has_posts || has_comments %>
     <div class="mt-8">
       <!-- Projects Tab Panel -->
       <% if has_projects || @hidden_repos.any? %>
       <div data-tabs-target="panel" data-tabs-name="projects" role="tabpanel" class="hidden">
         <%= render "users/projects_panel", ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, user: @user %>
+      </div>
+      <% end %>
+
+      <!-- Contributions Tab Panel -->
+      <% if has_contributions %>
+      <div data-tabs-target="panel" data-tabs-name="contributions" role="tabpanel" class="hidden">
+        <%= render "users/contributions_panel", contributions: @contributions %>
       </div>
       <% end %>
 
