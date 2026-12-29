@@ -8,7 +8,7 @@ namespace :newsletter do
 
     excluded_usernames = %w[dhh matz pragdave amandaperino]
 
-    users = User.where.not("email LIKE ?", "%@users.noreply.github.com")
+    users = User.with_email.where.not("email LIKE ?", "%@users.noreply.github.com")
                 .where.not(username: excluded_usernames)
                 .where(unsubscribed_from_newsletter: false)
 
@@ -40,7 +40,7 @@ namespace :newsletter do
     excluded_usernames = %w[dhh matz pragdave amandaperino]
     now = Time.current
 
-    users = User.where.not("email LIKE ?", "%@users.noreply.github.com")
+    users = User.with_email.where.not("email LIKE ?", "%@users.noreply.github.com")
                 .where.not(username: excluded_usernames)
                 .where(unsubscribed_from_newsletter: false)
 
@@ -84,7 +84,7 @@ namespace :newsletter do
     excluded_usernames = %w[dhh matz pragdave amandaperino]
     now = Time.current
 
-    users = User.where.not("email LIKE ?", "%@users.noreply.github.com")
+    users = User.with_email.where.not("email LIKE ?", "%@users.noreply.github.com")
                 .where.not(username: excluded_usernames)
                 .where(unsubscribed_from_newsletter: false)
 
@@ -176,7 +176,7 @@ namespace :newsletter do
 
     unsubscribed = User.where(unsubscribed_from_newsletter: true).count
 
-    eligible_scope = User.where.not("email LIKE ?", "%@users.noreply.github.com")
+    eligible_scope = User.with_email.where.not("email LIKE ?", "%@users.noreply.github.com")
                          .where.not(username: excluded_usernames)
                          .where(unsubscribed_from_newsletter: false)
 

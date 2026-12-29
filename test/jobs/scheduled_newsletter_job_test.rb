@@ -42,6 +42,19 @@ class ScheduledNewsletterJobTest < ActiveJob::TestCase
     end
   end
 
+  [ nil, "" ].each do |blank|
+    test "skips user whose email is #{blank.inspect}" do
+      user = users(:user_with_testimonial)
+      user.update_columns(email: blank)
+
+      assert_emails 0 do
+        ScheduledNewsletterJob.perform_now(user.id, version: 1)
+      end
+
+      assert_not user.reload.received_newsletter?(1)
+    end
+  end
+
   test "skips excluded username" do
     user = users(:user_with_testimonial)
     user.update_columns(username: "dhh")

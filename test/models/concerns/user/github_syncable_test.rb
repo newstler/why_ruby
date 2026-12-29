@@ -82,14 +82,56 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     assert_equal "Fresh bio from GitHub", @user.reload.bio
   end
 
+  # GitHub's GraphQL User.email is non-null: a hidden address arrives as "".
+  test "batch_sync_github_data! preserves existing email when GitHub returns empty string" do
+    @user.update_columns(email: "saved@example.com")
+
+    stub_graphql_user(bio: nil, email: "")
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:updated], result[:errors].inspect
+    assert_equal "saved@example.com", @user.reload.email
+  end
+
+  test "batch_sync_github_data! updates email when GitHub returns a public one" do
+    @user.update_columns(email: "saved@example.com")
+
+    stub_graphql_user(bio: nil, email: "public@example.com")
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:updated], result[:errors].inspect
+    assert_equal "public@example.com", @user.reload.email
+  end
+
+  [ nil, "" ].each do |blank|
+    test "sync_github_data_from_oauth! preserves existing email when auth email is #{blank.inspect}" do
+      @user.update_columns(email: "saved@example.com")
+      stub_request(:any, /api\.github\.com/).to_return(status: 200, body: { data: {} }.to_json)
+
+      @user.sync_github_data_from_oauth!(oauth_data(email: blank))
+
+      assert_equal "saved@example.com", @user.reload.email
+    end
+  end
+
   private
 
-  def stub_graphql_user(bio:)
+  def oauth_data(email:)
+    OmniAuth::AuthHash.new(
+      credentials: { token: "token" },
+      info: { nickname: "octocat", email: email, image: "https://example.com/a.png" },
+      extra: { raw_info: { name: "The Octocat" } }
+    )
+  end
+
+  def stub_graphql_user(bio:, email: nil)
     stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT).to_return(
       status: 200,
       body: {
         data: {
-          user_0: { login: "octocat", name: "The Octocat", email: nil, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
+          user_0: { login: "octocat", name: "The Octocat", email: email, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
           repos_0: { nodes: [] }
         }
       }.to_json

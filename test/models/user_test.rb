@@ -99,4 +99,17 @@ class UserTest < ActiveSupport::TestCase
     assert_not @user.trusted?
     assert_not User.trusted.exists?(@user.id)
   end
+
+  test "with_email leaves out nil and blank addresses" do
+    nil_email, blank_email, kept = User.limit(3).to_a
+    nil_email.update_columns(email: nil)
+    blank_email.update_columns(email: "")
+    kept.update_columns(email: "kept@example.com")
+
+    scope = User.with_email
+
+    assert_includes scope, kept
+    assert_not_includes scope, nil_email
+    assert_not_includes scope, blank_email
+  end
 end

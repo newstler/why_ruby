@@ -54,6 +54,7 @@ class User < ApplicationRecord
   }
   scope :admins, -> { where(role: :admin) }
   scope :visible, -> { where(public: true) }
+  scope :with_email, -> { where.not(email: [ nil, "" ]) }
   scope :by_normalized_location, ->(loc) {
     where(normalized_location: loc).or(where(normalized_location: nil, location: loc))
   }
