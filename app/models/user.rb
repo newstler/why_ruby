@@ -6,6 +6,7 @@ class User < ApplicationRecord
   include User::Geocodable
   include User::GithubSyncable
   include User::Contributing
+  include User::ContributionSyncable
 
   # Associations
   has_many :posts, dependent: :destroy
@@ -233,6 +234,9 @@ class User < ApplicationRecord
 
     # Fetch and update GitHub data on every sign in
     user.sync_github_data_from_oauth!(auth)
+
+    # A first fetch can take minutes, so it never runs during sign-in.
+    UpdateContributionsJob.perform_later(user.id) if user.persisted? && user.contributions_synced_at.nil?
 
     user
   end

@@ -150,7 +150,7 @@ module User::GithubSyncable
 
     private
 
-    def github_graphql_request(query, api_token, retries: 3)
+    def github_graphql_request(query, api_token, retries: 3, variables: nil)
       uri = URI(GITHUB_GRAPHQL_ENDPOINT)
 
       retries.times do |attempt|
@@ -158,7 +158,7 @@ module User::GithubSyncable
           request = Net::HTTP::Post.new(uri)
           request["Content-Type"] = "application/json"
           request["Authorization"] = "Bearer #{api_token}"
-          request.body = { query: query }.to_json
+          request.body = { query:, variables: }.compact.to_json
 
           response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }
 
