@@ -2,7 +2,7 @@
 
 <h1 style="margin:0 0 16px; font-size:26px; line-height:1.25; font-weight:800; letter-spacing:-0.3px; color:#101828; text-align:center;"><%= t(".heading") %></h1>
 
-<p style="margin:0; text-align:center;"><%= t(".instruction", username: @user.username) %></p>
+<p style="margin:0; text-align:center;"><%= t(".instruction_html", username: link_to("@#{@user.username}", community_user_canonical_url(@user), style: "color:#e7000b; font-weight:700; text-decoration:underline;")) %></p>
 
 <p style="margin:12px 0 0; text-align:center; font-weight:700; color:#101828; word-break:break-all;"><%= @user.unconfirmed_email %></p>
 

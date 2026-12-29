@@ -24,6 +24,10 @@ class UserMailerTest < ActionMailer::TestCase
     assert_includes @html.text, "new@example.com"
   end
 
+  test "links the username to the profile on our site" do
+    assert_select @html, "a[href$=?]", "/#{@user.to_param}", text: "@#{@user.username}"
+  end
+
   test "is not a subscription mail, so has no unsubscribe link" do
     assert_no_match(/unsubscribe/i, @mail.html_part.body.to_s)
   end

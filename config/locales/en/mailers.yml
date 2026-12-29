@@ -22,6 +22,8 @@ en:
       ignore: If this wasn't you, ignore this message and nothing will be sent to
         you.
       instruction: "@%{username} asked to receive Ruby Community news at this address:"
+      instruction_html: "%{username} asked to receive Ruby Community news at this
+        address:"
       link_instruction: 'If the button doesn''t work, open this link:'
       preheader: One click and the news reaches you here.
       subject: Confirm your email address

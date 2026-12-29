@@ -1,4 +1,6 @@
 class UserMailer < ApplicationMailer
+  helper :application
+
   def email_confirmation(user)
     # Confirmed or withdrawn while the job waited in the queue
     return if user.unconfirmed_email.blank?

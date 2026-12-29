@@ -15,6 +15,7 @@ class EmailConfirmationsControllerTest < ActionDispatch::IntegrationTest
     # Turbo ignores a form response that renders instead of redirecting.
     assert_select "form[action=?][data-turbo=false]", email_confirmation_path(@token)
     assert_equal "old@example.com", @user.reload.email
+    assert_select "a[href$=?]", "/#{@user.to_param}", text: "@#{@user.username}"
   end
 
   test "confirming makes it the address, without signing in" do

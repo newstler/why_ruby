@@ -261,7 +261,7 @@ en:
     'false': Norway
   email_confirmations:
     show:
-      body: Send news for @%{username} to %{email}?
+      body_html: Send news for %{username} to %{email}?
       button: Confirm
       confirmed_body: News will go to %{email}.
       confirmed_heading: Address confirmed
