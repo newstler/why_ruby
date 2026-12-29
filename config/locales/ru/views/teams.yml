@@ -8,18 +8,11 @@ ru:
       index:
         admin: Администратор
         heading: Участники команды
-        invite_button: Пригласить участника
         invited_by: Приглашён
         member: Участник
         owner: Владелец
         remove: Удалить
         role: Роль
-      new:
-        description: Мы отправим приглашение на электронную почту.
-        email_label: Электронная почта
-        email_placeholder: colleague@example.com
-        heading: Пригласить участника
-        submit: Отправить приглашение
       show:
         admin: Администратор
         back: Назад к участникам
