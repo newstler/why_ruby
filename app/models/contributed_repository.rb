@@ -5,7 +5,14 @@ class ContributedRepository < ApplicationRecord
   # Repositories that earn points. Archived ones count: the merged work was real.
   scope :countable, -> { where(language: "Ruby", fork: false, available: true, stars: 1..) }
 
-  def url = "https://github.com/#{name_with_owner}"
+  # What the nightly update re-reads: Ruby and new repositories every night, and the
+  # rest, which cannot score unless their language changes, once a week.
+  scope :due_for_refresh, lambda {
+    where(language: "Ruby").or(where(refreshed_at: nil)).or(where(refreshed_at: ...6.days.ago))
+  }
+
+  def url =
+ "https://github.com/#{name_with_owner}"
 
   def owner_login = name_with_owner.split("/").first
 

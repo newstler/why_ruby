@@ -45,7 +45,7 @@ module User::ContributionSyncable
       result = sync_contributions!(scope.to_a, api_token:, now:)
 
       if api_token.present?
-        repositories = user_id ? ContributedRepository.where(refreshed_at: nil) : ContributedRepository.all
+        repositories = user_id ? ContributedRepository.where(refreshed_at: nil) : ContributedRepository.due_for_refresh
         result[:errors] += refresh_contributed_repositories!(repositories, api_token:)
       end
 
