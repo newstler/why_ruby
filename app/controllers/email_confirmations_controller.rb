@@ -9,7 +9,7 @@ class EmailConfirmationsController < ApplicationController
   def update
     if @user.confirm_email
       redirect_to helpers.community_root_canonical_url, allow_other_host: true,
-        notice: t("controllers.email_confirmations.update.notice")
+        notice: t("controllers.email_confirmations.update.notice", email: @user.email)
     else
       render :show, status: :unprocessable_entity
     end

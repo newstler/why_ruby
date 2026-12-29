@@ -12,7 +12,9 @@ class EmailConfirmationsControllerTest < ActionDispatch::IntegrationTest
     get email_confirmation_path(@token)
 
     assert_response :success
-    assert_select "form[action=?]", email_confirmation_path(@token)
+    # A Turbo submit would carry its stream Accept header through the redirect,
+    # and the community page answers that with list updates instead of a page.
+    assert_select "form[action=?][data-turbo=false]", email_confirmation_path(@token)
     assert_equal "old@example.com", @user.reload.email
     assert_select "a[href$=?]", "/#{@user.to_param}", text: "@#{@user.username}"
   end
@@ -33,7 +35,7 @@ class EmailConfirmationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to users_url
     follow_redirect!
-    assert_select "p", "Address confirmed"
+    assert_select "p", /Address confirmed\s+News will go to new@example\.com\./
   end
 
   test "confirming makes it the address, without signing in" do

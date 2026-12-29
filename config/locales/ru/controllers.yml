@@ -77,7 +77,7 @@ ru:
           notice: Ваша подписка возобновлена
     email_confirmations:
       update:
-        notice: Адрес подтверждён
+        notice: "Адрес подтверждён\nНовости будут приходить на %{email}."
     user_settings:
       emails:
         rate_limit: Слишком много изменений. Попробуйте через час.
