@@ -15,7 +15,7 @@ echo "✅ RuboCop complete"
 echo ""
 
 echo "🧪 Step 3/5: Running tests..."
-rails test
+bin/rails test
 echo "✅ Tests complete"
 echo ""
 
