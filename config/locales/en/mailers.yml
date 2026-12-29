@@ -10,11 +10,18 @@ en:
       instruction: 'Click the button below to sign in to the admin panel:'
       link_instruction: 'Or copy and paste this link into your browser:'
       subject: Your admin magic link to sign in
+  layouts:
+    mailer:
+      tagline: The people of Ruby and what they build.
+      unsubscribe: Unsubscribe
   user_mailer:
     email_confirmation:
       button: Confirm this address
       expiry: The link expires in 24 hours.
+      heading: Confirm your email address
       ignore: If this wasn't you, ignore this message and nothing will be sent to
         you.
-      instruction: "@%{username} asked to receive RubyCommunity.org news at this address."
+      instruction: "@%{username} asked to receive Ruby Community news at this address:"
+      link_instruction: 'If the button doesn''t work, open this link:'
+      preheader: One click and the news reaches you here.
       subject: Confirm your email address
