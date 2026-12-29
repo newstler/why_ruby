@@ -26,6 +26,9 @@ en:
         notice: Article deleted
       update:
         notice: Article updated
+    email_confirmations:
+      update:
+        notice: Address confirmed
     madmin:
       mail:
         update:

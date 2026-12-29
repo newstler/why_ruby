@@ -75,6 +75,9 @@ ru:
           notice: Ваша подписка будет отменена в конце расчётного периода
         destroy:
           notice: Ваша подписка возобновлена
+    email_confirmations:
+      update:
+        notice: Адрес подтверждён
     user_settings:
       emails:
         rate_limit: Слишком много изменений. Попробуйте через час.

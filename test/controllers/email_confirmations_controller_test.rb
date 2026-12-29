@@ -12,16 +12,34 @@ class EmailConfirmationsControllerTest < ActionDispatch::IntegrationTest
     get email_confirmation_path(@token)
 
     assert_response :success
-    # Turbo ignores a form response that renders instead of redirecting.
-    assert_select "form[action=?][data-turbo=false]", email_confirmation_path(@token)
+    assert_select "form[action=?]", email_confirmation_path(@token)
     assert_equal "old@example.com", @user.reload.email
     assert_select "a[href$=?]", "/#{@user.to_param}", text: "@#{@user.username}"
+  end
+
+  test "the page wears the Ruby Community interface" do
+    host! Rails.application.config.x.domains.community
+
+    get email_confirmation_path(@token)
+
+    assert_response :success
+    assert_select "title", /\ARuby Community/
+    assert_select "nav a", text: /Ruby\s+Community/
+    assert_select "nav a", text: /Why\s+Ruby\?/, count: 0
+  end
+
+  test "confirming lands on the community front page with a notice" do
+    patch email_confirmation_path(@token)
+
+    assert_redirected_to users_url
+    follow_redirect!
+    assert_select "p", "Address confirmed"
   end
 
   test "confirming makes it the address, without signing in" do
     patch email_confirmation_path(@token)
 
-    assert_response :success
+    assert_response :redirect
     @user.reload
     assert_equal "new@example.com", @user.email
     assert_nil @user.unconfirmed_email

@@ -263,8 +263,6 @@ en:
     show:
       body_html: Send news for %{username} to %{email}?
       button: Confirm
-      confirmed_body: News will go to %{email}.
-      confirmed_heading: Address confirmed
       expired_body: Ask for a new one in your profile settings.
       expired_heading: This link no longer works
       failed_heading: We couldn't confirm that address

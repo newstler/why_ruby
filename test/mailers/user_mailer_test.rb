@@ -28,6 +28,16 @@ class UserMailerTest < ActionMailer::TestCase
     assert_select @html, "a[href$=?]", "/#{@user.to_param}", text: "@#{@user.username}"
   end
 
+  test "sends people to the community site in production" do
+    env = Rails.env
+    Rails.env = "production"
+    html = Nokogiri::HTML(UserMailer.email_confirmation(@user).html_part.body.to_s)
+
+    assert_select html, "a[href^=?]", "https://rubycommunity.org/email_confirmation/", count: 2
+  ensure
+    Rails.env = env
+  end
+
   test "is not a subscription mail, so has no unsubscribe link" do
     assert_no_match(/unsubscribe/i, @mail.html_part.body.to_s)
   end
