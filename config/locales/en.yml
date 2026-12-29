@@ -259,6 +259,16 @@ en:
     ZM: Zambia
     ZW: Zimbabwe
     'false': Norway
+  email_confirmations:
+    show:
+      body: Send news for @%{username} to %{email}?
+      button: Confirm
+      confirmed_body: News will go to %{email}.
+      confirmed_heading: Address confirmed
+      expired_body: Ask for a new one in your profile settings.
+      expired_heading: This link no longer works
+      failed_heading: We couldn't confirm that address
+      heading: Confirm your email address
   hello: Hello world
   language_name: English
   messages:
@@ -341,7 +351,10 @@ en:
       hint: We send the news here
       invalid: That doesn't look like an email address
       label: Email for news
+      pending: We sent a confirmation link to %{email}. Until you confirm it, nothing
+        changes.
       placeholder: you@example.com
+      save: Save
       saved: Saved
       taken: That address is already used by another account
     index:

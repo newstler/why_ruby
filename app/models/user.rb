@@ -49,6 +49,11 @@ class User < ApplicationRecord
 
   before_validation :nilify_blank_locale
 
+  # Dies when the pending address changes or is confirmed, so a link works once.
+  generates_token_for :email_confirmation, expires_in: 1.day do
+    unconfirmed_email
+  end
+
   # Scopes
   scope :trusted, -> {
     where("published_posts_count >= ? AND published_comments_count >= ?", 3, 10)
@@ -56,8 +61,6 @@ class User < ApplicationRecord
   scope :admins, -> { where(role: :admin) }
   scope :visible, -> { where(public: true) }
   scope :with_email, -> { where.not(email: [ nil, "" ]) }
-  # Typed addresses are unverified: they receive news but never identify an account.
-  scope :identifiable_by_email, -> { where(email_set_by_user_at: nil) }
   scope :by_normalized_location, ->(loc) {
     where(normalized_location: loc).or(where(normalized_location: nil, location: loc))
   }
@@ -67,12 +70,28 @@ class User < ApplicationRecord
 
   # Instance methods
 
-  # An address the user typed wins over GitHub's. Clearing it hands control back.
-  def update_email_by_user(address)
+  # An address the user chose wins over GitHub's, but a new one only takes
+  # effect once confirmed. Clearing it hands control back to GitHub.
+  def request_email_change(address)
     address = address.to_s.strip.presence
-    self.email = address
-    self.email_set_by_user_at = address && Time.current
-    save(context: :email_entry)
+
+    if address.nil?
+      update(email: nil, unconfirmed_email: nil, email_set_by_user_at: nil)
+    elsif address.casecmp?(email.to_s)
+      update(unconfirmed_email: nil, email_set_by_user_at: Time.current)
+    else
+      self.unconfirmed_email = address
+      return false unless save(context: :email_entry)
+
+      UserMailer.email_confirmation(self).deliver_later
+      true
+    end
+  end
+
+  def confirm_email
+    return false if unconfirmed_email.blank? || !valid?(:email_entry)
+
+    update(email: unconfirmed_email, unconfirmed_email: nil, email_set_by_user_at: Time.current)
   end
 
   # The address to store when GitHub reports +address+: the current one is kept
@@ -302,11 +321,11 @@ class User < ApplicationRecord
   end
 
   def typed_email_must_be_usable
-    return if email.blank?
+    return if unconfirmed_email.blank?
 
-    if !email.match?(URI::MailTo::EMAIL_REGEXP)
+    if !unconfirmed_email.match?(URI::MailTo::EMAIL_REGEXP)
       errors.add(:email, I18n.t("users.email_field.invalid"))
-    elsif email_taken?(email)
+    elsif email_taken?(unconfirmed_email)
       errors.add(:email, I18n.t("users.email_field.taken"))
     end
   end

@@ -52,18 +52,6 @@ en:
     profiles:
       update:
         notice: Profile updated
-    sessions:
-      create:
-        notice: Check your email for a magic link!
-      destroy:
-        notice: Signed out successfully
-      rate_limit:
-        long: Too many attempts. Try again later.
-        short: Too many attempts. Please wait.
-        verify: Too many verification attempts.
-      verify:
-        alert: Invalid or expired magic link
-        notice: Welcome back, %{name}!
     teams:
       create:
         notice: Team created successfully
@@ -74,11 +62,7 @@ en:
           cannot_remove_last: At least one language is required
           notice: "%{language} removed from team languages"
       members:
-        already_member: This user is already a member of the team
-        cannot_invite: That address can't be invited
         cannot_remove_last_owner: Cannot remove the last owner
-        create:
-          notice: Invitation sent to %{email}
         destroy:
           removed: "%{name} has been removed from the team"
       settings:
@@ -91,3 +75,6 @@ en:
           notice: Your subscription will be canceled at the end of the billing period
         destroy:
           notice: Your subscription has been resumed
+    user_settings:
+      emails:
+        rate_limit: Too many changes. Try again in an hour.

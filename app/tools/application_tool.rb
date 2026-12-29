@@ -39,7 +39,7 @@ class ApplicationTool < ActionTool::Base
 
     email = headers["x-user-email"]
     if email.present?
-      user = User.identifiable_by_email.find_by(email: email)
+      user = User.find_by(email: email)
       @current_user = user if user&.member_of?(current_team)
     end
     @current_user

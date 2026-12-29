@@ -11,9 +11,6 @@ Rails.application.routes.draw do
   get "auth/receive", to: "auth#receive"
   get "auth/sign_out_receive", to: "auth#sign_out_receive"
 
-  # User magic link verification
-  get "auth/:token", to: "sessions/verifications#show", as: :verify_magic_link
-
   # Admin authentication (magic link - separate from user auth)
   namespace :admins do
     resource :session, only: [ :new, :create, :destroy ]
@@ -52,7 +49,7 @@ Rails.application.routes.draw do
       resource :api_key_regeneration, only: [ :create ], controller: "teams/settings/api_key_regenerations"
     end
     resource :name_check, only: [ :show ], controller: "teams/name_checks"
-    resources :members, only: [ :index, :show, :new, :create, :destroy ], controller: "teams/members"
+    resources :members, only: [ :index, :show, :destroy ], controller: "teams/members"
     resource :profile, only: [ :show, :edit, :update ], controller: "profiles"
 
     # Content
@@ -132,6 +129,10 @@ Rails.application.routes.draw do
     resource :email, only: [ :update ]
     resource :repository_hide, only: [ :create, :destroy ]
   end
+
+  # Confirmation of an email address typed in profile settings
+  get "email_confirmation/:token", to: "email_confirmations#show", as: :email_confirmation
+  patch "email_confirmation/:token", to: "email_confirmations#update"
 
   # Newsletter unsubscribe
   get "newsletter/unsubscribe/:token", to: "newsletter_unsubscribes#show", as: :newsletter_unsubscribe
