@@ -105,6 +105,62 @@ class User::ContributionSyncableTest < ActiveSupport::TestCase
     assert_not small.reload.available
   end
 
+  test "a result GitHub will not show is skipped, on the first sync and later" do
+    hidden = { type: "FORBIDDEN", path: [ "search", "nodes", 0 ] }
+    stub_graphql { search_result([ nil, pull_request(1) ]).merge(errors: [ hidden ]) }
+    assert_equal 1, sync[:updated]
+
+    stub_graphql { batch_result([ nil, pull_request(2) ]).merge(errors: [ hidden.merge(path: [ "u0", "nodes", 0 ]) ]) }
+    assert_equal 1, sync[:updated]
+
+    assert_equal [ 1, 2 ], @user.merged_pull_requests.order(:number).pluck(:number)
+  end
+
+  test "a login GitHub no longer knows keeps the last sync time" do
+    synced_at = Time.utc(2026, 12, 20, 3)
+    @user.update_columns(contributions_synced_at: synced_at)
+    stub_graphql { batch_result([]).deep_merge(data: { l0: nil }) }
+
+    assert_equal 1, sync[:failed]
+    assert_equal synced_at, @user.reload.contributions_synced_at
+
+    @user.update_columns(contributions_synced_at: nil)
+    stub_graphql { search_result([]).deep_merge(data: { user: nil }) }
+
+    assert_equal 1, sync[:failed]
+    assert_nil @user.reload.contributions_synced_at
+  end
+
+  test "a rate limit stops fetching without splitting batches" do
+    users = users(:user_with_testimonial, :user_without_testimonial)
+    users.each { _1.update_columns(contributions_synced_at: 1.day.ago) }
+    stub_graphql { { errors: [ { type: "RATE_LIMITED", message: "API rate limit exceeded" } ] } }
+
+    result = User.sync_contributions!(users, api_token: "token")
+
+    assert_equal 2, result[:failed]
+    assert_equal 1, @requests.size
+  end
+
+  test "a refused repository refresh stops and reports it" do
+    stub_request(:post, ENDPOINT).to_return(status: 403)
+
+    errors = User.refresh_contributed_repositories!(ContributedRepository.all, api_token: "token")
+
+    assert_match(/Stopped refreshing/, errors.sole)
+    assert_requested :post, ENDPOINT, times: 1
+  end
+
+  test "renaming an account makes the next sync start from the beginning" do
+    @user.update_columns(contributions_synced_at: 1.day.ago)
+
+    @user.update!(name: "Same account")
+    assert_not_nil @user.contributions_synced_at
+
+    @user.update!(username: "renamed")
+    assert_nil @user.reload.contributions_synced_at
+  end
+
   private
 
   def sync
@@ -127,7 +183,7 @@ class User::ContributionSyncableTest < ActiveSupport::TestCase
     { issueCount: count, pageInfo: { hasNextPage: cursor.present?, endCursor: cursor }, nodes: }
   end
 
-  def search_result(...) = { data: { search: search(...) } }
+  def search_result(...) = { data: { search: search(...), user: { login: "rubyist1" } } }
 
-  def batch_result(...) = { data: { u0: search(...) } }
+  def batch_result(...) = { data: { u0: search(...), l0: { login: "rubyist1" } } }
 end
