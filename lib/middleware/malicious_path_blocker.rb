@@ -35,7 +35,10 @@ module Middleware
     def call(env)
       path = env["PATH_INFO"].to_s
 
-      if blocked_path?(path)
+      if null_byte?(path)
+        log_blocked_request(env, path)
+        [ 400, { "Content-Type" => "text/plain" }, [ "Bad Request" ] ]
+      elsif blocked_path?(path)
         log_blocked_request(env, path)
         [ 403, { "Content-Type" => "text/plain" }, [ "Forbidden" ] ]
       elsif unknown_file_request?(path)
@@ -47,6 +50,12 @@ module Middleware
     end
 
     private
+
+    # SQLite cuts inlined SQL strings at a NUL byte, so slug lookups raise
+    # "unrecognized token". No legitimate URL contains one.
+    def null_byte?(path)
+      path.include?("%00") || path.include?("\0")
+    end
 
     def blocked_path?(path)
       BLOCKED_PATTERNS.any? { |pattern| path.match?(pattern) }

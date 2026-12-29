@@ -41,6 +41,17 @@ class MaliciousPathBlockerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  # NUL bytes truncate inlined SQL strings in SQLite ("unrecognized token")
+  test "rejects NUL bytes in the path" do
+    get "/%00.env~"
+    assert_response :bad_request
+  end
+
+  test "rejects NUL bytes in a multi-segment path" do
+    get "/%00_profiler/%00info"
+    assert_response :bad_request
+  end
+
   # Path traversal
   test "blocks path traversal attempts" do
     get "/../../etc/passwd"
