@@ -116,6 +116,49 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     end
   end
 
+  test "batch_sync_github_data! never replaces an email the user typed" do
+    @user.update_columns(email: "typed@example.com", email_set_by_user_at: Time.current)
+
+    stub_graphql_user(bio: nil, email: "public@example.com")
+    User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal "typed@example.com", @user.reload.email
+  end
+
+  test "sync_github_data_from_oauth! never replaces an email the user typed" do
+    @user.update_columns(email: "typed@example.com", email_set_by_user_at: Time.current)
+    stub_request(:any, /api\.github\.com/).to_return(status: 200, body: { data: {} }.to_json)
+
+    @user.sync_github_data_from_oauth!(oauth_data(email: "primary@example.com"))
+
+    assert_equal "typed@example.com", @user.reload.email
+  end
+
+  test "batch_sync_github_data! skips an email another account holds and still syncs the rest" do
+    users(:user_without_testimonial).update_columns(email: "public@example.com")
+    @user.update_columns(email: "saved@example.com")
+
+    stub_graphql_user(bio: "Fresh bio", email: "Public@example.com")
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:updated], result[:errors].inspect
+    assert_equal "saved@example.com", @user.reload.email
+    assert_equal "Fresh bio", @user.bio
+  end
+
+  test "from_omniauth creates the account without an email another account holds" do
+    users(:user_without_testimonial).update_columns(email: "taken@example.com")
+    stub_request(:any, /api\.github\.com/).to_return(status: 200, body: { data: {} }.to_json)
+    auth = oauth_data(email: "taken@example.com")
+    auth.uid = 987_654_321
+    auth.info.nickname = "newcomer"
+
+    user = User.from_omniauth(auth)
+
+    assert user.persisted?, user.errors.full_messages.to_sentence
+    assert_nil user.email
+  end
+
   private
 
   def oauth_data(email:)

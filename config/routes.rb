@@ -129,6 +129,7 @@ Rails.application.routes.draw do
     resource :visibility, only: [ :update ]
     resource :open_to_work, only: [ :update ]
     resource :newsletter, only: [ :update ]
+    resource :email, only: [ :update ]
     resource :repository_hide, only: [ :create, :destroy ]
   end
 

@@ -337,6 +337,13 @@ en:
       apple_app_title: WhyRuby
       name: WhyRuby.info
   users:
+    email_field:
+      hint: We send the news here
+      invalid: That doesn't look like an email address
+      label: Email for news
+      placeholder: you@example.com
+      saved: Saved
+      taken: That address is already used by another account
     index:
       description: Connect with %{count} passionate Ruby developers from around the
         world and explore their projects, posts, and stories

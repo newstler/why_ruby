@@ -29,7 +29,7 @@ module User::GithubSyncable
       raw_info = auth_data.extra.raw_info
       update!(
         username: auth_data.info.nickname,
-        email: auth_data.info.email.presence || email,
+        email: email_from_github(auth_data.info.email),
         name: raw_info.name || name,
         bio: raw_info.bio.presence || bio,
         company: raw_info.company,
@@ -226,7 +226,7 @@ module User::GithubSyncable
     def update_user_from_graphql(user, profile_data, repos_data)
       user.update!(
         username: profile_data[:login],
-        email: profile_data[:email].presence || user.email,
+        email: user.email_from_github(profile_data[:email]),
         name: profile_data[:name] || user.name,
         bio: profile_data[:bio].presence || user.bio,
         company: profile_data[:company],

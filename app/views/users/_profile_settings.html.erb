@@ -25,6 +25,10 @@
     <% end %>
   </div>
 
+  <% unless user.unsubscribed_from_newsletter? %>
+    <%= render "users/email_field", user: user, wrapper_id: local_assigns[:wrapper_id] || "profile_settings" %>
+  <% end %>
+
   <%# Open to Work Toggle %>
   <div class="flex items-center justify-between gap-4 py-3 border-t border-gray-100">
     <span class="text-sm font-medium text-gray-500">Open to work</span>

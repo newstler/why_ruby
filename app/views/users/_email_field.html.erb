@@ -1,0 +1,20 @@
+<% saved = local_assigns[:saved] %>
+<div id="email_field_<%= wrapper_id %>" class="pb-3">
+  <%= form_with url: user_settings_email_path, method: :patch, scope: :user, data: { controller: "autosave" } do |form| %>
+    <%= form.email_field :email,
+        id: "user_email_#{wrapper_id}",
+        value: user.email,
+        autocomplete: "email",
+        placeholder: t(".placeholder"),
+        "aria-label": t(".label"),
+        class: "block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500",
+        data: { action: "change->autosave#save" } %>
+  <% end %>
+  <% if saved == false %>
+    <p class="mt-1 text-xs text-red-600" role="alert"><%= user.errors[:email].first %></p>
+  <% elsif saved %>
+    <p class="mt-1 text-xs text-green-600" role="status"><%= t(".saved") %></p>
+  <% else %>
+    <p class="mt-1 text-xs text-gray-400"><%= t(".hint") %></p>
+  <% end %>
+</div>

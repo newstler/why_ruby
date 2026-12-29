@@ -45,6 +45,7 @@ class User < ApplicationRecord
   validates :username, presence: true, uniqueness: true
   validates :slug, uniqueness: true, allow_blank: true
   validates :email, uniqueness: true, allow_blank: true
+  validate :typed_email_must_be_usable, on: :email_entry
 
   before_validation :nilify_blank_locale
 
@@ -63,6 +64,23 @@ class User < ApplicationRecord
   }
 
   # Instance methods
+
+  # An address the user typed wins over GitHub's. Clearing it hands control back.
+  def update_email_by_user(address)
+    address = address.to_s.strip.presence
+    self.email = address
+    self.email_set_by_user_at = address && Time.current
+    save(context: :email_entry)
+  end
+
+  # The address to store when GitHub reports +address+: the current one is kept
+  # if the user typed it, GitHub's is blank, or another account already has it.
+  def email_from_github(address)
+    return email if email_set_by_user_at? || address.blank? || email_taken?(address)
+
+    address
+  end
+
   def trusted?
     published_posts_count >= 3 && published_comments_count >= 10
   end
@@ -186,7 +204,7 @@ class User < ApplicationRecord
   # Class methods for Omniauth
   def self.from_omniauth(auth)
     user = where(github_id: auth.uid).first_or_create do |user|
-      user.email = auth.info.email
+      user.email = user.email_from_github(auth.info.email)
       user.username = auth.info.nickname
       user.avatar_url = auth.info.image
     end
@@ -276,6 +294,20 @@ class User < ApplicationRecord
   end
 
   private
+
+  def email_taken?(address)
+    User.where.not(id: id).where("LOWER(email) = ?", address.downcase).exists?
+  end
+
+  def typed_email_must_be_usable
+    return if email.blank?
+
+    if !email.match?(URI::MailTo::EMAIL_REGEXP)
+      errors.add(:email, I18n.t("users.email_field.invalid"))
+    elsif email_taken?(email)
+      errors.add(:email, I18n.t("users.email_field.taken"))
+    end
+  end
 
   def ensure_protocol(url)
     url.match?(%r{\A https?:// }x) ? url : "https://#{url}"
