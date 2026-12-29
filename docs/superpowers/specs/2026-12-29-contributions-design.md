@@ -1,6 +1,6 @@
 # Contributions to other people's projects
 
-Status: waiting for approval. Items marked **(my call)** were filled in by the agent and not discussed.
+Status: approved and implemented. Items marked **(my call)** were filled in by the agent and not discussed.
 
 ## Intent
 
@@ -49,14 +49,14 @@ Charts are not part of this work. History starts on the day this ships.
 
 ## Data
 
-- Store each counted merged PR once (user, repository, number, merge time). This makes repeated or overlapping fetches safe. Today that is about 44,500 rows across 3,800 repositories.
+- Store every merged PR in somebody else's public repository once (user, repository, number, merge time) and apply the counting rules when scoring. This makes repeated or overlapping fetches safe, and a repository that starts to qualify needs no refetch. A full fetch stored 81,688 PRs across 7,848 repositories.
 - Store each repository once: stars, total merged PRs, language, description.
 - Store the computed totals on the user for sorting.
 
 ## Updating
 
-- **First time per user:** fetch their whole PR history in a background job, never during sign-in. GitHub search returns at most 1,000 results per query, so heavy users are split by date range. This took under an hour for 444 users.
-- **Nightly:** fetch PRs merged since each user's last successful fetch, then refresh repository stars and totals. The PR fetch measured 45 requests and under 3 minutes for 444 users. Refreshing 3,800 repositories adds about 130 requests (estimate).
+- **First time per user:** fetch their whole PR history in a background job, never during sign-in. GitHub search returns at most 1,000 results per query, so heavy users are split by date range. A full run for 449 users, including repository totals, took 42 minutes.
+- **Nightly:** fetch PRs merged since each user's last successful fetch, then refresh repository stars and totals: Ruby and new repositories every night (about 3,800), the others once a week. Refreshing every repository every night measured about 11 minutes for the whole run (about 80 of GitHub's 5,000 hourly points); the weekly split was added after that and has not been timed.
 - A failed fetch keeps the previous data and is retried the next night from the same point.
 - A repository that becomes private or disappears stops counting.
 - Uses the same API token as the nightly GitHub sync.
