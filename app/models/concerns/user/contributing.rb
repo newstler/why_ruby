@@ -4,7 +4,7 @@ module User::Contributing
 
   TODAY_WINDOW = 24.hours
 
-  Contribution = Data.define(:repository, :merged_count, :points, :last_merged_at)
+  Contribution = Data.define(:repository, :merged_count, :points, :last_merged_at, :gained)
 
   included do
     has_many :merged_pull_requests, dependent: :delete_all
@@ -16,14 +16,15 @@ module User::Contributing
 
   def total_stars_gained = stars_gained.to_i + contribution_score_today
 
-  # Counted repositories, highest points first.
+  # Counted repositories, highest points first, each with what it gained at the last scoring.
   def contributions
-    contributions_from(merged_pull_requests)
+    gains = gains_by_repository
+    contributions_from(merged_pull_requests).map { |c| c.with(gained: gains.fetch(c.repository.id, 0)) }
   end
 
   def recalculate_contributions!(now: Time.current)
-    all = contributions
-    today = contributions_from(merged_pull_requests.where(merged_at: (now - TODAY_WINDOW)..))
+    all = contributions_from(merged_pull_requests)
+    today = contributions_from(merged_today(now))
 
     update_columns(
       contribution_score: all.sum(&:points).round,
@@ -46,6 +47,16 @@ module User::Contributing
 
   private
 
+  def merged_today(now) = merged_pull_requests.where(merged_at: (now - TODAY_WINDOW)..)
+
+  # Counted from the last sync, not from this moment, so the tiles agree with the stored total.
+  def gains_by_repository
+    return {} unless contribution_score_today.positive?
+
+    contributions_from(merged_today(contributions_synced_at || Time.current))
+      .to_h { |c| [ c.repository.id, c.points.round ] }
+  end
+
   def contributions_from(pull_requests)
     by_repository = pull_requests.group(:contributed_repository_id)
     counts = by_repository.count
@@ -58,6 +69,6 @@ module User::Contributing
   end
 
   def contribution_for(repository, count, last_merged_at)
-    Contribution.new(repository:, merged_count: count, points: repository.points_for(count), last_merged_at:)
+    Contribution.new(repository:, merged_count: count, points: repository.points_for(count), last_merged_at:, gained: 0)
   end
 end

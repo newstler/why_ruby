@@ -11,7 +11,7 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
           language: "Ruby", stars:, merged_prs_count: total)
         mine.times do |i|
           @user.merged_pull_requests.create!(contributed_repository: repository, number: r * 10 + i,
-            merged_at: (days + i).days.ago)
+            merged_at: (days + i).days.ago + 1.hour)
         end
       end
     @user.recalculate_contributions!
@@ -31,6 +31,21 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
 
       assert_equal expected, css_select("#contributions_panel h3").map { _1.text.strip.delete_prefix("org/") }
     end
+  end
+
+  test "a tile shows the share gained today on the grey star" do
+    get user_path(@user)
+
+    # Only org/alpha has a pull request merged within the last day, worth 10 stars
+    assert_select "#contributions_panel [title='Stars gained since yesterday']", text: "+10", count: 1
+  end
+
+  test "tiles show no gain once nothing was gained at the last scoring" do
+    @user.update_columns(contribution_score_today: 0)
+
+    get user_path(@user)
+
+    assert_select "#contributions_panel [title='Stars gained since yesterday']", false
   end
 
   test "sorting contributions keeps the Contributions tab open" do

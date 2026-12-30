@@ -20,6 +20,6 @@
       <%= inline_svg_tag "pull-request.svg", class: "w-3.5 h-3.5 flex-shrink-0" %>
       <%= t("users.contribution_tile.merged", mine: contribution.merged_count, total: repository.merged_prs_count) %>
     </span>
-    <%= render "shared/star_rating", count: contribution.points.round, muted: true %>
+    <%= render "shared/star_rating", count: contribution.points.round, gained: contribution.gained, muted: true %>
   </div>
 <% end %>
