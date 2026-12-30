@@ -135,4 +135,29 @@ class User::GeocodableTest < ActiveSupport::TestCase
       .with(query: { q: query, limit: "1" })
       .to_return(status: 200, body: response.to_json, headers: { "Content-Type" => "application/json" })
   end
+
+  test "refresh_locations! geocodes each distinct location once and drops coordinates without one" do
+    other = users(:user_without_testimonial)
+    [ @user, other ].each { _1.update_columns(location: "NYC", latitude: nil, longitude: nil) }
+    gone = users(:admin_user)
+    gone.update_columns(location: nil, latitude: 1.0, longitude: 1.0, normalized_location: "Old, US")
+    stub_photon("NYC", city: "New York", countrycode: "us", lon: -74.006, lat: 40.7128)
+
+    User.refresh_locations!(pause: 0)
+
+    assert_equal [ "New York, US" ] * 2, [ @user, other ].map { _1.reload.normalized_location }
+    assert_in_delta 40.7128, other.latitude, 0.001
+    assert_nil gone.reload.latitude
+    assert_requested :get, /photon/, times: User.where.not(location: [ nil, "" ]).distinct.count(:location)
+  end
+
+  test "refresh_locations! keeps what a user had when the lookup fails" do
+    User.where.not(id: @user.id).update_all(location: nil)
+    @user.update_columns(location: "NYC", normalized_location: "New York, US", latitude: 40.7, longitude: -74.0)
+    stub_request(:get, /photon/).to_return(status: 503)
+
+    User.refresh_locations!(pause: 0)
+
+    assert_equal [ "New York, US", 40.7 ], @user.reload.values_at(:normalized_location, :latitude)
+  end
 end

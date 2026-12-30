@@ -15,20 +15,33 @@ module User::Geocodable
 
   GeoResult = Data.define(:city, :state, :country_code, :latitude, :longitude)
 
-  # Geocode user location string, setting lat/lng/normalized_location/timezone
-  def geocode!
-    result = photon_search(location)
+  GEOCODED_ATTRIBUTES = %w[normalized_location latitude longitude timezone].freeze
 
-    unless result
-      update_columns(normalized_location: nil, latitude: nil, longitude: nil, timezone: nil)
-      return
+  class_methods do
+    # Geocodes everybody again, asking once per distinct location. A location that
+    # cannot be looked up keeps what it had.
+    def refresh_locations!(pause: 1.1)
+      where(location: [ nil, "" ]).update_all(GEOCODED_ATTRIBUTES.index_with(nil))
+
+      where.not(location: [ nil, "" ]).group_by(&:location).each_with_index do |(location, users), index|
+        sleep(pause) if index > 0
+        first = users.first
+        next unless first.geocode!(keep_existing: true)
+
+        where(location:).update_all(first.attributes.slice(*GEOCODED_ATTRIBUTES))
+      end
     end
+  end
 
-    normalized_string = build_normalized_string(result)
+  # Geocode user location string, setting lat/lng/normalized_location/timezone.
+  # True when the location was found.
+  def geocode!(keep_existing: false)
+    result = photon_search(location)
+    normalized_string = build_normalized_string(result) if result
 
     unless normalized_string
-      update_columns(normalized_location: nil, latitude: nil, longitude: nil, timezone: nil)
-      return
+      update_columns(GEOCODED_ATTRIBUTES.index_with(nil)) unless keep_existing
+      return false
     end
 
     timezone = resolve_timezone(result.latitude, result.longitude)
@@ -39,6 +52,7 @@ module User::Geocodable
       longitude: result.longitude,
       timezone: timezone
     )
+    true
   end
 
   private
