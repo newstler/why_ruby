@@ -164,7 +164,7 @@ module User::GithubSyncable
       end
 
       visible = user.projects.visible
-      gained = visible.sum { |p| p.stars_gained }
+      gained = Project.preload_stars_gained(visible.to_a).sum(&:stars_gained)
       user.update!(
         github_repos_count: visible.count,
         github_stars_sum: visible.sum(:stars),

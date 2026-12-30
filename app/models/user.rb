@@ -129,11 +129,11 @@ class User < ApplicationRecord
   end
 
   def visible_ruby_repositories
-    visible_projects.to_a
+    Project.preload_stars_gained(visible_projects.to_a)
   end
 
   def hidden_ruby_repositories
-    hidden_projects.to_a
+    Project.preload_stars_gained(hidden_projects.to_a)
   end
 
   def hide_repository!(repo_url)
@@ -156,7 +156,7 @@ class User < ApplicationRecord
 
   def recalculate_visible_stats!
     visible = projects.visible
-    gained = visible.sum { |p| p.stars_gained }
+    gained = Project.preload_stars_gained(visible.to_a).sum(&:stars_gained)
     update!(
       github_repos_count: visible.count,
       github_stars_sum: visible.sum(:stars),
