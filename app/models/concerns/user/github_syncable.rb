@@ -118,6 +118,13 @@ module User::GithubSyncable
           next
         end
 
+        # A login given up can be taken by somebody else.
+        if user_data[:databaseId] != user.github_id
+          failed += 1
+          errors << "Login #{user.username} now belongs to another GitHub account"
+          next
+        end
+
         begin
           repositories = all_repositories(user.username, first_page, api_token)
           update_user_from_graphql(user, user_data, repositories)
@@ -228,6 +235,7 @@ module User::GithubSyncable
         <<~GRAPHQL
           user_#{index}: user(login: "#{user.username}") {
             login
+            databaseId
             email
             name
             bio

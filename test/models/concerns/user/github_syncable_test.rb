@@ -26,7 +26,7 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
         status: 200,
         body: {
           data: {
-            user_0: { login: "octocat", name: "The Octocat", email: nil, bio: nil, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
+            user_0: { login: "octocat", databaseId: 900001, name: "The Octocat", email: nil, bio: nil, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
             repos_0: { nodes: [] }
           }
         }.to_json
@@ -220,10 +220,21 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     end
   end
 
+  test "batch_sync_github_data! leaves a member alone when their login belongs to another account" do
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile.merge(databaseId: 999, name: "Stranger"), repos_0: repository_page("theirs")))
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:failed]
+    assert_not_equal "Stranger", @user.reload.name
+    assert_not @user.projects.exists?(name: "theirs")
+  end
+
   private
 
   def profile
-    { login: "octocat", name: "The Octocat", email: nil, avatarUrl: "https://example.com/a.png" }
+    { login: "octocat", databaseId: 900001, name: "The Octocat", email: nil, avatarUrl: "https://example.com/a.png" }
   end
 
   def repository_page(name, cursor: nil)
@@ -248,7 +259,7 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
       status: 200,
       body: {
         data: {
-          user_0: { login: "octocat", name: "The Octocat", email: email, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
+          user_0: { login: "octocat", databaseId: 900001, name: "The Octocat", email: email, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
           repos_0: { nodes: [] }
         }
       }.to_json
