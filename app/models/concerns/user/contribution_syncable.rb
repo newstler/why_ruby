@@ -44,6 +44,7 @@ module User::ContributionSyncable
       scope = user_id ? where(id: user_id) : where.not(username: [ nil, "" ])
       result = sync_contributions!(scope.to_a, api_token:, now:)
 
+      refresh_started_at = Time.current
       if api_token.present?
         repositories = user_id ? ContributedRepository.where(refreshed_at: nil) : ContributedRepository.due_for_refresh
         result[:errors] += refresh_contributed_repositories!(repositories, api_token:)
@@ -61,7 +62,7 @@ module User::ContributionSyncable
       # so both belong to the nightly run alone.
       unless user_id
         count_trending_days!
-        RepositoryStarSnapshot.record!
+        RepositoryStarSnapshot.record!(refreshed_since: refresh_started_at)
         CommunityProject.count_trending_days!
       end
 

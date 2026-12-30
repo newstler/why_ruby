@@ -20,6 +20,16 @@ class RepositoryStarSnapshotTest < ActiveSupport::TestCase
     assert_equal 1005, @popular.star_snapshots.sole.stars
   end
 
+  test "a repository the run could not refresh gets no row for the day" do
+    started = Time.current
+    @popular.update!(refreshed_at: started + 1.minute)
+    contributed_repositories(:small_gem).update!(refreshed_at: 1.day.ago)
+
+    RepositoryStarSnapshot.record!(refreshed_since: started)
+
+    assert_equal [ @popular.id ], RepositoryStarSnapshot.pluck(:contributed_repository_id)
+  end
+
   test "forgets rows older than the charts show" do
     old = @popular.star_snapshots.create!(recorded_on: StarSnapshot::HISTORY_WINDOW.ago.to_date - 1, stars: 1)
 
@@ -41,6 +51,7 @@ class RepositoryStarSnapshotTest < ActiveSupport::TestCase
     User.update_contributions!(users(:user_with_testimonial).id, api_token: nil)
     assert_equal 0, RepositoryStarSnapshot.count
 
+    ContributedRepository.update_all(refreshed_at: 1.hour.from_now)
     User.update_contributions!(api_token: nil)
     assert_operator RepositoryStarSnapshot.count, :>, 0
   end
