@@ -85,4 +85,35 @@ class TeamTest < ActiveSupport::TestCase
 
     assert_equal [ "Alex's Team", "Alex's Team (#{second.username})" ], teams.map(&:name)
   end
+
+  test "a renamed personal team, or a new display name, makes no second team" do
+    user = users(:user_with_testimonial)
+    user.update_columns(company: nil, name: "Solo")
+    team = Team.find_or_create_for_user!(user)
+    team.update!(name: "Renamed")
+    user.update_columns(name: "Somebody Else")
+
+    assert_no_difference -> { Team.count } do
+      assert_equal team, Team.find_or_create_for_user!(user.reload)
+    end
+  end
+
+  test "a personal team made before owners were recorded is adopted" do
+    user = users(:user_with_testimonial)
+    user.update_columns(company: nil, name: "Solo")
+    team = Team.create!(name: "Solo's Team")
+    team.memberships.create!(user:, role: "owner")
+
+    assert_equal team, Team.find_or_create_for_user!(user)
+    assert_equal user, team.reload.personal_owner
+  end
+
+  test "deleting a user keeps their personal team without an owner" do
+    user = User.create!(github_id: 900_100, username: "gone", name: "Gone")
+    team = Team.find_or_create_for_user!(user)
+
+    user.destroy!
+
+    assert_nil team.reload.personal_owner_id
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_30_210000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -589,12 +589,14 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_210000) do
     t.datetime "created_at", null: false
     t.datetime "current_period_ends_at"
     t.string "name", null: false
+    t.string "personal_owner_id"
     t.string "slug", null: false
     t.string "stripe_customer_id"
     t.string "stripe_subscription_id"
     t.string "subscription_status"
     t.datetime "updated_at", null: false
     t.index ["api_key"], name: "index_teams_on_api_key", unique: true
+    t.index ["personal_owner_id"], name: "index_teams_on_personal_owner_id", unique: true
     t.index ["slug"], name: "index_teams_on_slug", unique: true
     t.index ["stripe_customer_id"], name: "index_teams_on_stripe_customer_id", unique: true
     t.index ["stripe_subscription_id"], name: "index_teams_on_stripe_subscription_id", unique: true
@@ -724,5 +726,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_210000) do
   add_foreign_key "star_snapshots", "projects"
   add_foreign_key "team_languages", "languages"
   add_foreign_key "team_languages", "teams"
+  add_foreign_key "teams", "users", column: "personal_owner_id"
   add_foreign_key "tool_calls", "messages"
 end

@@ -24,6 +24,8 @@ class User < ApplicationRecord
   has_many :chats, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :teams, through: :memberships
+  has_one :personal_team, class_name: "Team", foreign_key: :personal_owner_id,
+    inverse_of: :personal_owner, dependent: :nullify
 
   has_one_attached :avatar
 
