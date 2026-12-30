@@ -1,6 +1,8 @@
 module UsersHelper
+  # +company+ may come straight from the address bar, so it is escaped before the
+  # links go in. On a plain String, as gsub on a safe one would escape the links.
   def linkify_company(company)
-    company.gsub(/@[\w-]+/) do |handle|
+    ERB::Util.html_escape(company).to_str.gsub(/@[\w-]+/) do |handle|
       name = handle.delete_prefix("@")
       link_to(handle, "https://github.com/#{name}", target: "_blank", rel: "noopener",
         class: "text-gray-500 underline decoration-gray-300 hover:decoration-red-500 hover:text-red-600 transition-colors",

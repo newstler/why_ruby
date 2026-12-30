@@ -160,4 +160,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "a[rel=next][href*=?]", "open_to_work=1"
   end
+
+  test "escapes the company typed into the address, and still links handles" do
+    attack = "<img src=x onerror=alert(1)> @rails"
+
+    [ users_path(company: attack), community_projects_path(company: attack) ].each do |path|
+      get path
+
+      assert_select "img[onerror]", 0
+      assert_select "p a[href=?]", "https://github.com/rails", text: "@rails"
+    end
+  end
 end
