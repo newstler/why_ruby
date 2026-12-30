@@ -28,6 +28,7 @@ class UserSettings::RepositoryHidesController < ApplicationController
           turbo_stream.replace("projects_panel", partial: "users/projects_panel", locals: { ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, star_histories: @star_histories, user: current_user }),
           turbo_stream.update("projects_count", html: @ruby_repos.size.to_s),
           turbo_stream.replace("profile_stars", partial: "users/profile_stars", locals: { user: current_user }),
+          turbo_stream.replace_all(".profile-stars-mobile", partial: "users/profile_stars_mobile", locals: { user: current_user }),
           turbo_stream.replace_all(".profile-standings", partial: "users/standings", locals: { user: current_user }),
           turbo_stream.replace_all(".profile-crown", partial: "users/profile_crown", locals: { user: current_user }),
           turbo_stream.replace_all(".profile-trend", partial: "users/profile_trend",

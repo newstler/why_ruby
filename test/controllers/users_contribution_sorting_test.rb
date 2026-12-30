@@ -166,6 +166,15 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(name="project_dir" value="desc")
   end
 
+  test "hiding a repository redraws the star total on narrow screens too" do
+    add_project "gone", stars: 40
+    sign_in @user
+
+    post user_settings_repository_hide_path, params: { repo_url: "https://github.com/x/gone" }, as: :turbo_stream
+
+    assert_includes response.body, %(targets=".profile-stars-mobile")
+  end
+
   private
 
   def add_project(name, stars:, gained: 0)
