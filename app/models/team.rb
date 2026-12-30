@@ -40,12 +40,22 @@ class Team < ApplicationRecord
 
       team
     else
-      # No company — create a personal team
-      team = Team.create!(name: "#{user.display_name}'s Team")
-      team.memberships.create!(user: user, role: "owner")
-      team
+      personal_team_for!(user)
     end
   end
+
+  # The team named after someone without a company. Every sync asks for it, so it is made once.
+  def self.personal_team_for!(user)
+    name = "#{user.display_name}'s Team"
+    names = [ name, "#{name} (#{user.username})" ]
+    own = user.memberships.where(role: "owner").joins(:team).find_by(teams: { name: names })
+    return own.team if own
+
+    team = Team.create!(name: names.find { |candidate| !Team.exists?(name: candidate) } || names.last)
+    team.memberships.create!(user: user, role: "owner")
+    team
+  end
+  private_class_method :personal_team_for!
 
   def total_chat_cost
     chats.sum(:total_cost)

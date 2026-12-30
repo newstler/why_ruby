@@ -66,4 +66,23 @@ class TeamTest < ActiveSupport::TestCase
     assert_not_equal original_key, team.api_key
     assert_equal 64, team.api_key.length
   end
+
+  test "asking again for the personal team of someone without a company returns the same one" do
+    user = users(:user_with_testimonial)
+    user.update_columns(company: nil, name: "Solo")
+    team = Team.find_or_create_for_user!(user)
+
+    assert_no_difference -> { Team.count } do
+      assert_equal team, Team.find_or_create_for_user!(user)
+    end
+  end
+
+  test "people who share a name each get a personal team" do
+    first, second = users(:user_with_testimonial, :user_without_testimonial)
+    [ first, second ].each { _1.update_columns(company: nil, name: "Alex") }
+
+    teams = [ first, second ].map { Team.find_or_create_for_user!(_1) }
+
+    assert_equal [ "Alex's Team", "Alex's Team (#{second.username})" ], teams.map(&:name)
+  end
 end
