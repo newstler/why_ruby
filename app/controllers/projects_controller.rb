@@ -8,7 +8,7 @@ class ProjectsController < ApplicationController
 
     people = filter_people(User.visible)
     @projects = CommunityProject.page(people:, sort: @sort, page: params[:page])
-    @leaders = CommunityProject.leaders(people:)
+    @leaders = CommunityProject.leaders(people:) unless request.format.turbo_stream? # further pages show no awards
     @total_count = @projects.total_count
 
     if (nearby = elsewhere_in_country)

@@ -173,4 +173,17 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select "p a[href=?]", "https://github.com/rails", text: "@rails"
     end
   end
+
+  test "a further page does not work out the award leaders it never shows" do
+    lookups = []
+    record = ->(*, payload) { lookups << payload[:sql] if payload[:sql].include?("LIMIT 1 OFFSET 0") }
+
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") do
+      get community_projects_path(page: 2), as: :turbo_stream
+    end
+
+    assert_response :success
+    assert_empty lookups
+  end
+
 end
