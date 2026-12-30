@@ -1,0 +1,25 @@
+<% saved = local_assigns[:saved] %>
+<div id="email_field_<%= wrapper_id %>" class="pb-3">
+  <%= form_with url: user_settings_email_path, method: :patch, scope: :user, class: "space-y-2" do |form| %>
+    <%= form.email_field :email,
+        id: "user_email_#{wrapper_id}",
+        value: saved == false ? user.unconfirmed_email : user.unconfirmed_email.presence || user.email,
+        autocomplete: "email",
+        placeholder: t(".placeholder"),
+        "aria-label": t(".label"),
+        class: "block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-700 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500" %>
+    <%= form.submit t(".save"),
+        class: "w-full px-3 py-1.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer" %>
+  <% end %>
+  <% if saved == false %>
+    <p class="mt-1 text-xs text-red-600" role="alert"><%= user.errors[:email].first %></p>
+  <% elsif user.unconfirmed_email.present? %>
+    <p class="mt-1 text-xs text-amber-600 break-words" role="status">
+      <%= t(".pending", email: user.unconfirmed_email) %>
+    </p>
+  <% elsif saved %>
+    <p class="mt-1 text-xs text-green-600" role="status"><%= t(".saved") %></p>
+  <% else %>
+    <p class="mt-1 text-xs text-gray-400"><%= t(".hint") %></p>
+  <% end %>
+</div>

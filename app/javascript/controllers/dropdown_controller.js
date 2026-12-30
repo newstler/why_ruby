@@ -5,6 +5,11 @@ export default class extends Controller {
 
   connect() {
     this.close()
+    window.addEventListener("pointerdown", this.rememberPress)
+  }
+
+  disconnect() {
+    window.removeEventListener("pointerdown", this.rememberPress)
   }
 
   toggle() {
@@ -23,9 +28,16 @@ export default class extends Controller {
     this.menuTarget.classList.add("hidden")
   }
 
+  // Selecting text can start in the menu and end outside it, which the browser
+  // reports as a click outside. Where the press began is what counts.
+  rememberPress = (event) => {
+    this.pressedInside = this.element.contains(event.target)
+  }
+
   hide(event) {
-    if (!this.element.contains(event.target)) {
+    if (!this.element.contains(event.target) && !this.pressedInside) {
       this.close()
     }
+    this.pressedInside = false
   }
 } 

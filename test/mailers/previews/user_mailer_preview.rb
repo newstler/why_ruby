@@ -1,7 +1,8 @@
-# Preview all emails at http://localhost:3000/rails/mailers/user_mailer
+# Preview at http://localhost:3003/rails/mailers/user_mailer
 class UserMailerPreview < ActionMailer::Preview
-  # Preview this email at http://localhost:3000/rails/mailers/user_mailer/magic_link
-  def magic_link
-    UserMailer.magic_link
+  def email_confirmation
+    user = User.first
+    user.unconfirmed_email = "new-address@example.com" # not saved
+    UserMailer.email_confirmation(user)
   end
 end

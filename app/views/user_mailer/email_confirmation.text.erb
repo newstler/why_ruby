@@ -1,0 +1,8 @@
+<%= t(".heading") %>
+
+<%= t(".instruction", username: @user.username) %>
+<%= @user.unconfirmed_email %>
+
+<%= t(".button") %>: <%= @confirmation_url %>
+
+<%= t(".expiry") %> <%= t(".ignore") %>

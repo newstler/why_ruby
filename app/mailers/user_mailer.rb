@@ -1,24 +1,22 @@
 class UserMailer < ApplicationMailer
-  def magic_link(user)
-    @user = user
-    @token = user.generate_magic_link_token
-    @magic_link_url = verify_magic_link_url(token: @token)
+  helper :application
 
-    mail(
-      to: @user.email,
-      subject: t(".subject")
-    )
+  def email_confirmation(user)
+    # Confirmed or withdrawn while the job waited in the queue
+    return if user.unconfirmed_email.blank?
+
+    @user = user
+    @confirmation_url = email_confirmation_url(user.generate_token_for(:email_confirmation), **community_url_options)
+
+    mail(to: user.unconfirmed_email, subject: t(".subject"))
   end
 
-  def team_invitation(user, team, invited_by, invite_url)
-    @user = user
-    @team = team
-    @invited_by = invited_by
-    @invite_url = invite_url
+  private
 
-    mail(
-      to: @user.email,
-      subject: t(".subject", team_name: @team.name)
-    )
+  # In production the community pages live on their own domain
+  def community_url_options
+    return {} unless Rails.env.production?
+
+    { host: Rails.application.config.x.domains.community, protocol: "https" }
   end
 end

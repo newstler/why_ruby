@@ -45,8 +45,14 @@ class User < ApplicationRecord
   validates :username, presence: true, uniqueness: true
   validates :slug, uniqueness: true, allow_blank: true
   validates :email, uniqueness: true, allow_blank: true
+  validate :typed_email_must_be_usable, on: :email_entry
 
   before_validation :nilify_blank_locale
+
+  # Dies when the pending address changes or is confirmed, so a link works once.
+  generates_token_for :email_confirmation, expires_in: 1.day do
+    unconfirmed_email
+  end
 
   # Scopes
   scope :trusted, -> {
@@ -54,6 +60,7 @@ class User < ApplicationRecord
   }
   scope :admins, -> { where(role: :admin) }
   scope :visible, -> { where(public: true) }
+  scope :with_email, -> { where.not(email: [ nil, "" ]) }
   scope :by_normalized_location, ->(loc) {
     where(normalized_location: loc).or(where(normalized_location: nil, location: loc))
   }
@@ -62,6 +69,39 @@ class User < ApplicationRecord
   }
 
   # Instance methods
+
+  # An address the user chose wins over GitHub's, but a new one only takes
+  # effect once confirmed. Clearing it hands control back to GitHub.
+  def request_email_change(address)
+    address = address.to_s.strip.presence
+
+    if address.nil?
+      update(email: nil, unconfirmed_email: nil, email_set_by_user_at: nil)
+    elsif address.casecmp?(email.to_s)
+      update(unconfirmed_email: nil, email_set_by_user_at: Time.current)
+    else
+      self.unconfirmed_email = address
+      return false unless save(context: :email_entry)
+
+      UserMailer.email_confirmation(self).deliver_later
+      true
+    end
+  end
+
+  def confirm_email
+    return false if unconfirmed_email.blank? || !valid?(:email_entry)
+
+    update(email: unconfirmed_email, unconfirmed_email: nil, email_set_by_user_at: Time.current)
+  end
+
+  # The address to store when GitHub reports +address+: the current one is kept
+  # if the user typed it, GitHub's is blank, or another account already has it.
+  def email_from_github(address)
+    return email if email_set_by_user_at? || address.blank? || email_taken?(address)
+
+    address
+  end
+
   def trusted?
     published_posts_count >= 3 && published_comments_count >= 10
   end
@@ -185,7 +225,7 @@ class User < ApplicationRecord
   # Class methods for Omniauth
   def self.from_omniauth(auth)
     user = where(github_id: auth.uid).first_or_create do |user|
-      user.email = auth.info.email
+      user.email = user.email_from_github(auth.info.email)
       user.username = auth.info.nickname
       user.avatar_url = auth.info.image
     end
@@ -275,6 +315,20 @@ class User < ApplicationRecord
   end
 
   private
+
+  def email_taken?(address)
+    User.where.not(id: id).where("LOWER(email) = ?", address.downcase).exists?
+  end
+
+  def typed_email_must_be_usable
+    return if unconfirmed_email.blank?
+
+    if !unconfirmed_email.match?(URI::MailTo::EMAIL_REGEXP)
+      errors.add(:email, I18n.t("users.email_field.invalid"))
+    elsif email_taken?(unconfirmed_email)
+      errors.add(:email, I18n.t("users.email_field.taken"))
+    end
+  end
 
   def ensure_protocol(url)
     url.match?(%r{\A https?:// }x) ? url : "https://#{url}"

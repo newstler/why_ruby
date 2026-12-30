@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_09_09_214500) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -583,6 +583,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_09_09_214500) do
     t.string "cross_domain_token"
     t.datetime "cross_domain_token_expires_at"
     t.string "email"
+    t.datetime "email_set_by_user_at"
     t.datetime "github_data_updated_at"
     t.integer "github_id", null: false
     t.integer "github_repos_count"
@@ -607,6 +608,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_09_09_214500) do
     t.string "timezone"
     t.decimal "total_cost", precision: 12, scale: 6, default: "0.0", null: false
     t.string "twitter"
+    t.string "unconfirmed_email"
     t.boolean "unsubscribed_from_newsletter", default: false, null: false
     t.datetime "updated_at", null: false
     t.string "username", null: false

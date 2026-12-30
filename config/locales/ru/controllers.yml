@@ -52,18 +52,6 @@ ru:
     profiles:
       update:
         notice: Профиль обновлён
-    sessions:
-      create:
-        notice: Проверьте почту — мы отправили вам ссылку для входа!
-      destroy:
-        notice: Вы успешно вышли
-      rate_limit:
-        long: Слишком много попыток. Попробуйте позже.
-        short: Слишком много попыток. Подождите.
-        verify: Слишком много попыток подтверждения.
-      verify:
-        alert: Недействительная или просроченная ссылка
-        notice: "С возвращением, %{name}!"
     teams:
       create:
         notice: Команда создана
@@ -74,10 +62,7 @@ ru:
           cannot_remove_last: Необходим хотя бы один язык
           notice: "%{language} удалён из языков команды"
       members:
-        already_member: Этот пользователь уже состоит в команде
         cannot_remove_last_owner: Нельзя удалить последнего владельца
-        create:
-          notice: "Приглашение отправлено на %{email}"
         destroy:
           removed: "%{name} удалён из команды"
       settings:
@@ -90,3 +75,9 @@ ru:
           notice: Ваша подписка будет отменена в конце расчётного периода
         destroy:
           notice: Ваша подписка возобновлена
+    email_confirmations:
+      update:
+        notice: "Адрес подтверждён\nНовости будут приходить на %{email}."
+    user_settings:
+      emails:
+        rate_limit: Слишком много изменений. Попробуйте через час.

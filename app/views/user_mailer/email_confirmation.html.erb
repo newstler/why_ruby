@@ -1,0 +1,16 @@
+<% content_for :preheader, t(".preheader") %>
+
+<h1 style="margin:0 0 16px; font-size:26px; line-height:1.25; font-weight:800; letter-spacing:-0.3px; color:#101828; text-align:center;"><%= t(".heading") %></h1>
+
+<p style="margin:0; text-align:center;"><%= t(".instruction_html", username: link_to("@#{@user.username}", community_user_canonical_url(@user), style: "color:#e7000b; font-weight:700; text-decoration:underline;")) %></p>
+
+<p style="margin:12px 0 0; text-align:center; font-weight:700; color:#101828; word-break:break-all;"><%= @user.unconfirmed_email %></p>
+
+<%= render "mailer/button", url: @confirmation_url, label: t(".button") %>
+
+<p style="margin:0 0 24px; text-align:center; font-size:14px; color:#6a7282;"><%= t(".expiry") %> <%= t(".ignore") %></p>
+
+<p style="margin:0; padding-top:20px; border-top:1px solid #e5e7eb; font-size:13px; color:#6a7282;">
+  <%= t(".link_instruction") %><br>
+  <a href="<%= @confirmation_url %>" style="color:#e7000b; word-break:break-all;"><%= @confirmation_url %></a>
+</p>

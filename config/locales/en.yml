@@ -259,6 +259,14 @@ en:
     ZM: Zambia
     ZW: Zimbabwe
     'false': Norway
+  email_confirmations:
+    show:
+      body_html: Send news for %{username} to %{email}?
+      button: Confirm
+      expired_body: Ask for a new one in your profile settings.
+      expired_heading: This link no longer works
+      failed_heading: We couldn't confirm that address
+      heading: Confirm your email address
   hello: Hello world
   language_name: English
   messages:
@@ -337,6 +345,16 @@ en:
       apple_app_title: WhyRuby
       name: WhyRuby.info
   users:
+    email_field:
+      hint: We send the news here
+      invalid: That doesn't look like an email address
+      label: Email for news
+      pending: We sent a confirmation link to %{email}. Until you confirm it, nothing
+        changes.
+      placeholder: you@example.com
+      save: Save
+      saved: Saved
+      taken: That address is already used by another account
     index:
       description: Connect with %{count} passionate Ruby developers from around the
         world and explore their projects, posts, and stories

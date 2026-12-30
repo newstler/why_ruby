@@ -1,3 +1,5 @@
+<% content_for :brand_before, "Why" %>
+<% content_for :brand_after, "Ruby?" %>
 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
   <p style="line-height: 1.6; margin-bottom: 16px;">Hi <%= @user.name&.split&.first || @user.username %>,</p>
 

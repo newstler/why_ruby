@@ -10,6 +10,7 @@ class ScheduledNewsletterJob < ApplicationJob
     return unless user
     return if user.received_newsletter?(version)
     return if user.unsubscribed_from_newsletter?
+    return if user.email.blank?
     return if user.email.end_with?("@users.noreply.github.com")
     return if EXCLUDED_USERNAMES.include?(user.username)
 

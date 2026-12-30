@@ -1,1 +1,6 @@
 <%= yield %>
+
+--
+<%= t("layouts.mailer.tagline") %>
+https://rubycommunity.org
+<% if @unsubscribe_url %><%= t("layouts.mailer.unsubscribe") %>: <%= @unsubscribe_url %><% end %>

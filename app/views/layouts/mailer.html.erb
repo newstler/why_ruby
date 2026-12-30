@@ -1,13 +1,65 @@
+<%#
+  Shared by every mail. Styles are inline and layout is tables, because mail
+  clients drop stylesheets. A view can set:
+    content_for :preheader               the line shown next to the subject
+    content_for :brand_before / _after   the wordmark around the heart
+  and a mailer can set @unsubscribe_url for subscription mail.
+%>
+<% font = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" %>
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <style>
-      /* Email styles need to be inline */
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
   </head>
-
-  <body>
-    <%= yield %>
+  <body style="margin:0; padding:0; background-color:#f9fafb; -webkit-text-size-adjust:100%;">
+    <% if content_for?(:preheader) %>
+      <div style="display:none; max-height:0; overflow:hidden; opacity:0;"><%= yield :preheader %></div>
+    <% end %>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f9fafb;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+            <tr>
+              <td align="center" style="padding:0 0 24px; font-family:<%= font %>; font-size:28px; line-height:56px; font-weight:900; letter-spacing:-0.5px; color:#e7000b; white-space:nowrap;">
+                <a href="https://rubycommunity.org" style="color:#e7000b; text-decoration:none;">
+                  <%= content_for?(:brand_before) ? yield(:brand_before) : "Ruby" %>
+                  <img src="<%= root_url %>email/heart.png" width="52" height="52" alt="♥" style="vertical-align:middle; border:0; margin:0 2px;">
+                  <%= content_for?(:brand_after) ? yield(:brand_after) : "Community" %>
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%# The facets of the gem heart, as table cells so they survive blocked images %>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <% [ [ 14, "#86000d" ], [ 9, "#c4000f" ], [ 21, "#fb0a22" ], [ 11, "#ff6673" ], [ 7, "#ffa1aa" ], [ 16, "#fb0a22" ], [ 8, "#a80010" ], [ 14, "#e7000b" ] ].each do |width, color| %>
+                      <td width="<%= width %>%" height="6" bgcolor="<%= color %>" style="height:6px; font-size:0; line-height:0;">&nbsp;</td>
+                    <% end %>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#ffffff" style="padding:40px 32px; background-color:#ffffff; border:1px solid #e5e7eb; border-top:0; border-radius:0 0 12px 12px; font-family:<%= font %>; font-size:16px; line-height:1.6; color:#364153;">
+                <%= yield %>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:24px 16px 0; font-family:<%= font %>; font-size:13px; line-height:1.6; color:#6a7282;">
+                <%= t("layouts.mailer.tagline") %><br>
+                <a href="https://rubycommunity.org" style="color:#6a7282;">rubycommunity.org</a>
+                &nbsp;&nbsp;<a href="https://whyruby.info" style="color:#6a7282;">whyruby.info</a>
+                <% if @unsubscribe_url %>
+                  <br><a href="<%= @unsubscribe_url %>" style="color:#6a7282;"><%= t("layouts.mailer.unsubscribe") %></a>
+                <% end %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
