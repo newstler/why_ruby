@@ -193,6 +193,22 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     assert_equal 101, @user.reload.github_repos_count
   end
 
+  test "sign-in keeps archived and non-Ruby repositories out of the projects" do
+    old = @user.projects.create!(name: "old", github_url: "https://github.com/octocat/old", archived: true)
+    repo = ->(name, language: "Ruby", archived: false) do
+      { name:, language:, archived:, fork: false, description: "Rails things", stargazers_count: 1,
+        html_url: "https://github.com/octocat/#{name}", forks_count: 0, size: 1, topics: [], pushed_at: nil }
+    end
+    stub_request(:get, /api\.github\.com\/users/).to_return(status: 200, body: [
+      repo.("live"), repo.("old", archived: true), repo.("ancient", archived: true), repo.("rails-ui", language: "CSS")
+    ].to_json)
+
+    @user.sync_github_data_from_oauth!(oauth_data(email: nil))
+
+    assert old.reload.archived
+    assert_equal [ "live" ], @user.projects.active.where(name: %w[live old ancient rails-ui]).pluck(:name)
+  end
+
   private
 
   def profile

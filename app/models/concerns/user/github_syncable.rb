@@ -281,12 +281,9 @@ module User::GithubSyncable
   def fetch_ruby_repositories(github_username, api_token)
     repos = fetch_repositories(github_username, api_token)
 
+    # The same repositories the nightly search asks for, or the two syncs undo each other.
     repos.select do |repo|
-      next if repo["fork"]
-      repo["language"] == "Ruby" ||
-      repo["description"]&.downcase&.include?("ruby") ||
-      repo["name"]&.downcase&.include?("ruby") ||
-      repo["name"]&.downcase&.include?("rails")
+      repo["language"] == "Ruby" && !repo["fork"] && !repo["archived"]
     end.map do |repo|
       {
         name: repo["name"],
