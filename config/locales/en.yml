@@ -414,8 +414,8 @@ en:
         recent_reverse: Least Recent
         repo_stars: Top Projects
         repo_stars_reverse: Smallest Projects
-        stars: Most Stars Earned
-        stars_reverse: Fewest Stars Earned
+        stars: Top Contributions
+        stars_reverse: Smallest Contributions
       projects:
         az: A-Z
         az_reverse: Z-A

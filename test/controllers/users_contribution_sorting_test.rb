@@ -64,7 +64,7 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     get user_path(@user)
 
     labels = css_select("[data-tabs-name='contributions'] [data-dropdown-target='menu'] a").map { _1.text.strip }
-    assert_equal [ "Fewest Stars Earned", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
+    assert_equal [ "Smallest Contributions", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
   end
 
   test "the community menu lists top contributors right after trending" do
