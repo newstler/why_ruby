@@ -4,10 +4,11 @@
 #
 # +owner+ and +name+ are the two halves of that address.
 CommunityProject = Data.define(:key, :name, :owner, :url, :description, :stars, :history, :members, :active_at, :trending_days) do
-  # Stars gained between the last two records, as on profile cards.
+  # Stars gained between the last two records, as long as the later one is no older than
+  # yesterday's. The "trending" sort reads the same rule from the database.
   def gained
     (since, before), (date, after) = history.to_a.last(2)
-    return 0 unless date && date - StarSnapshot::MAX_GAP <= since
+    return 0 unless date && date >= Date.yesterday && date - StarSnapshot::MAX_GAP <= since
 
     [ after - before, 0 ].max
   end
@@ -152,20 +153,29 @@ class CommunityProject
     def with_gains(grouped)
       "WITH project_gains AS MATERIALIZED (#{gains_sql(StarSnapshot, :project_id)}), " \
         "repository_gains AS MATERIALIZED (#{gains_sql(RepositoryStarSnapshot, :contributed_repository_id)}) " \
-        "SELECT key, stars, name, COALESCE(project_gains.gain, repository_gains.gain, 0) AS gain " \
+        "SELECT key, stars, name, " \
+        "COALESCE(CASE WHEN listed.project_id IS NULL THEN repository_gains.gain ELSE project_gains.gain END, 0) AS gain " \
         "FROM (#{grouped}) listed " \
         "LEFT JOIN project_gains ON project_gains.id = listed.project_id " \
         "LEFT JOIN repository_gains ON repository_gains.id = listed.repository_id"
     end
 
-    # What each record gained between its last two snapshots of the past week.
+    # What each record gained, by the rule of +gained+: between its last two snapshots, no
+    # further apart than MAX_GAP, the later one no older than yesterday's. Never below zero.
     def gains_sql(snapshots, column)
-      ranked = snapshots.where(recorded_on: 1.week.ago.to_date..).select(
-        "#{column} AS id", "stars",
+      gap = StarSnapshot::MAX_GAP
+      ranked = snapshots.where(recorded_on: (Date.yesterday - gap)..).select(
+        "#{column} AS id", "stars", "recorded_on",
         "ROW_NUMBER() OVER (PARTITION BY #{column} ORDER BY recorded_on DESC) AS position"
       )
+      latest = "MAX(recorded_on) FILTER (WHERE position = 1)"
+      previous = "MAX(recorded_on) FILTER (WHERE position = 2)"
+      gain = "MAX(MAX(stars) FILTER (WHERE position = 1) - MAX(stars) FILTER (WHERE position = 2), 0)"
+      current = ApplicationRecord.sanitize_sql([
+        "#{latest} >= ? AND julianday(#{latest}) - julianday(#{previous}) <= ?", Date.yesterday, gap.in_days.to_i
+      ])
 
-      "SELECT id, MAX(stars) FILTER (WHERE position = 1) - MAX(stars) FILTER (WHERE position = 2) AS gain " \
+      "SELECT id, CASE WHEN #{current} THEN #{gain} END AS gain " \
         "FROM (#{ranked.to_sql}) WHERE position <= 2 GROUP BY id"
     end
 

@@ -169,4 +169,49 @@ class CommunityProjectTest < ActiveSupport::TestCase
 
     assert_equal %w[popular-gem awesome-rails-gem], names(sort: "contributors", people: User.where(id: @fan.id))
   end
+
+  def snapshots!(record, *pairs)
+    pairs.each { |days_ago, stars| record.star_snapshots.create!(recorded_on: Date.current - days_ago, stars:) }
+  end
+
+  def trending = CommunityProject.page(sort: "trending").map { |p| [ p.name, p.gained ] }
+
+  test "a project that lost a star sorts as one that gained nothing" do
+    StarSnapshot.delete_all
+    snapshots!(projects(:admin_project), [ 1, 10 ], [ 0, 9 ])
+    snapshots!(projects(:rails_project), [ 1, 5 ], [ 0, 5 ])
+
+    by_stars = CommunityProject.page(sort: "stars").map(&:name)
+
+    assert_equal by_stars.map { [ _1, 0 ] }, trending
+  end
+
+  test "a gain recorded before yesterday is neither shown nor sorted by" do
+    StarSnapshot.delete_all
+    snapshots!(projects(:rails_project), [ 11, 100 ], [ 10, 150 ])
+    snapshots!(projects(:admin_project), [ 1, 5 ], [ 0, 6 ])
+
+    assert_equal [ [ "admin-tool", 1 ], [ "awesome-rails-gem", 0 ] ], trending
+  end
+
+  test "a gain over records a few days apart is sorted by as it is shown" do
+    StarSnapshot.delete_all
+    snapshots!(projects(:rails_project), [ 8, 100 ], [ 1, 150 ])
+    snapshots!(projects(:admin_project), [ 1, 5 ], [ 0, 6 ])
+
+    assert_equal [ [ "awesome-rails-gem", 50 ], [ "admin-tool", 1 ] ], trending
+  end
+
+  test "a member's project is not sorted by its repository history" do
+    StarSnapshot.delete_all
+    both = ContributedRepository.create!(github_id: "R_both", name_with_owner: "rubyist1/awesome-rails-gem",
+      language: "Ruby", stars: 1000, merged_prs_count: 1)
+    merge!(@other, both)
+    snapshots!(both, [ 1, 100 ], [ 0, 1000 ])
+    snapshots!(projects(:rails_project), [ 0, 1000 ])
+    snapshots!(projects(:admin_project), [ 1, 5 ], [ 0, 25 ])
+
+    assert_equal [ [ "admin-tool", 20 ], [ "awesome-rails-gem", 0 ] ], trending
+  end
+
 end
