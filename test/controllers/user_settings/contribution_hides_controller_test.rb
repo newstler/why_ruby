@@ -22,6 +22,14 @@ class UserSettings::ContributionHidesControllerTest < ActionDispatch::Integratio
     assert_equal [ @popular ], @user.contributions(hidden: true).map(&:repository)
   end
 
+  test "hiding a contribution redraws the chart along with the total" do
+    sign_in @user
+
+    post user_settings_contribution_hide_path, params: { repository_id: @popular.id }, as: :turbo_stream
+
+    assert_select "turbo-stream[action=replace][targets='.profile-trend']"
+  end
+
   test "showing it again restores the score" do
     sign_in @user
     @user.hide_contribution!(@popular)

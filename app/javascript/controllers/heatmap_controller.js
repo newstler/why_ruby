@@ -44,7 +44,7 @@ export default class extends Controller {
   label(day) {
     const date = new Date(`${this.startValue}T00:00:00Z`)
     date.setUTCDate(date.getUTCDate() + day)
-    const formatted = date.toLocaleDateString(this.localeValue, { month: "short", day: "numeric", timeZone: "UTC" })
+    const formatted = date.toLocaleDateString(this.localeValue, { month: "long", day: "numeric", timeZone: "UTC" })
 
     const stars = this.gainsValue[day]
     const template = stars ? (stars === 1 ? this.oneValue : this.otherValue)

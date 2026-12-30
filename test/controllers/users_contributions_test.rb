@@ -35,25 +35,25 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Shipper Contributor], ranked_names.first(2)
   end
 
-  test "a card shows one number of stars, personal and contributed together" do
+  test "a card totals personal and contributed stars" do
     User.where(name: "Shipper").update_all(github_stars_sum: 5, stars_gained: 2)
 
     get users_path
 
     card = css_select("#users-grid-mobile a").find { _1.text.include?("Shipper") }
     assert_select card, "span.font-semibold", text: "45", count: 1
-    assert_select card, "span.font-semibold", text: "40", count: 0
+    assert_select card, "footer [data-side]", 2
     assert_select card, "[title='Stars gained since yesterday']", text: "+32", count: 1
   end
 
-  test "a card counts merged pull requests in other projects" do
-    User.where(name: "Shipper").update_all(contributed_prs_count: 12)
-    User.where(name: "Rising").update_all(contributed_prs_count: 1)
+  test "a card counts the projects somebody contributed to" do
+    User.where(name: "Shipper").update_all(contributed_repos_count: 12)
+    User.where(name: "Rising").update_all(contributed_repos_count: 1)
 
     get users_path
 
-    assert_select "#users-grid-mobile", /12\s+Contributions/
-    assert_select "#users-grid-mobile", /1\s+Contribution\b/
+    assert_select "#users-grid-mobile", /12 contributed projects/
+    assert_select "#users-grid-mobile", /1 contributed project\b/
   end
 
   test "top contributors are ranked by personal and contributed stars together" do
@@ -62,14 +62,24 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Contributor Owner Shipper Rising], ranked_names
   end
 
-  test "top projects counts own and contributed projects together" do
+  test "top creators are ranked by the stars on their own projects alone" do
+    { "Owner" => [ 50, 0 ], "Contributor" => [ 0, 900 ], "Rising" => [ 30, 0 ], "Shipper" => [ 10, 500 ] }.each do |name, (own, contributed)|
+      User.where(name:).update_all(github_stars_sum: own, contribution_score: contributed)
+    end
+
+    get users_path(sort: "creators")
+
+    assert_equal %w[Owner Rising Shipper Contributor], ranked_names
+  end
+
+  test "most projects counts people's own projects, as the cards show them" do
     { "Owner" => [ 5, 0 ], "Contributor" => [ 0, 8 ], "Rising" => [ 3, 3 ], "Shipper" => [ 1, 1 ] }.each do |name, (own, theirs)|
       User.where(name:).update_all(github_repos_count: own, contributed_repos_count: theirs)
     end
 
     get users_path(sort: "projects")
 
-    assert_equal %w[Contributor Rising Owner Shipper], ranked_names
+    assert_equal %w[Owner Rising Shipper Contributor], ranked_names
   end
 
   test "posts, comments and top stars are no longer offered" do
@@ -77,7 +87,7 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
 
     labels = css_select("[data-dropdown-target='menu'] a").map { _1.text.strip }
     assert_empty labels & [ "Top posts", "Top comments", "Top stars" ]
-    assert_includes labels, "Top projects"
+    assert_includes labels, "Most projects"
   end
 
   test "a profile lists contributed repositories with their points" do

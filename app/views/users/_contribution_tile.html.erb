@@ -31,9 +31,16 @@
       <%= inline_svg_tag "pull-request.svg", class: "w-3.5 h-3.5 flex-shrink-0" %>
       <%= t("users.contribution_tile.merged", mine: number_with_delimiter(contribution.merged_count), total: number_with_delimiter(repository.merged_prs_count)) %>
     </span>
-    <span class="flex items-center gap-1.5 ml-auto text-gray-400">
-      <%= t("users.contribution_tile.earned") %>
-      <%= render "shared/star_rating", count: number_with_delimiter(contribution.points.round), gained: contribution.gained, muted: true %>
+    <% points = contribution.points.round %>
+    <% explanation = t("users.contribution_tile.explanation", count: repository.stars,
+         stars: number_with_delimiter(repository.stars), mine: number_with_delimiter(contribution.merged_count),
+         total: number_with_delimiter(repository.merged_prs_count),
+         points: points.zero? ? t("users.contribution_tile.less_than_one") : number_with_delimiter(points)) %>
+    <span class="ml-auto text-gray-400">
+      <%= render layout: "shared/tooltip", locals: { text: explanation } do %>
+        <%= t("users.contribution_tile.earned") %>
+        <%= render "shared/star_rating", count: number_with_delimiter(points), gained: contribution.gained, muted: true %>
+      <% end %>
     </span>
   </div>
 <% end %>

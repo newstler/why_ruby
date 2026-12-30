@@ -1,0 +1,16 @@
+<%#
+  What a person has made and written: projects and contributions first, then posts and comments.
+  Locals:
+    - user: whose counts
+%>
+<% [ [ user.github_repos_count.to_i, t("users.user_tile.projects", count: user.github_repos_count.to_i) ],
+     [ user.contributed_prs_count, t("users.user_tile.contributions", count: user.contributed_prs_count) ],
+     [ user.published_posts_count, t("users.user_tile.posts", count: user.published_posts_count) ],
+     [ user.published_comments_count, t("users.user_tile.comments", count: user.published_comments_count) ] ].each do |count, label| %>
+  <% if count > 0 %>
+    <span>
+      <span class="font-semibold text-gray-700"><%= number_with_delimiter(count) %></span>
+      <%= label %>
+    </span>
+  <% end %>
+<% end %>

@@ -1,0 +1,11 @@
+<%#
+  Wraps content in a dark tooltip like the charts', shown on hover or focus.
+  Render as a layout; the block is what is pointed at. It sits above a card-wide link.
+  The text wraps at a width that fits inside the narrowest card, which would clip it.
+  Locals:
+    - text: what the tooltip says
+%>
+<span class="group/tip relative z-10 flex items-center gap-1.5 cursor-help" tabindex="0">
+  <%= yield %>
+  <span role="tooltip" class="absolute bottom-full right-0 mb-1 hidden group-hover/tip:block group-focus/tip:block w-max max-w-64 whitespace-normal rounded bg-gray-900 px-2 py-1 text-xs font-normal text-white shadow"><%= text %></span>
+</span>

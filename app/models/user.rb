@@ -6,6 +6,7 @@ class User < ApplicationRecord
   include User::Geocodable
   include User::GithubSyncable
   include User::Contributing
+  include User::StarTrending
   include User::ContributionSyncable
 
   # Associations

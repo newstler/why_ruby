@@ -128,14 +128,6 @@ module ApplicationHelper
     time_ago_in_words(date) + " ago"
   end
 
-  def format_short_date(date)
-    if date.year == Date.current.year
-      date.strftime("%b %d")
-    else
-      date.strftime("%b %d, %Y")
-    end
-  end
-
   def post_link_url(post)
     if post.link?
       safe_external_url(post.url)

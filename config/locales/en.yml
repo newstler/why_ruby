@@ -349,7 +349,11 @@ en:
   users:
     contribution_tile:
       earned: Earned
+      explanation:
+        one: 1 star × %{mine} of %{total} merged PRs = %{points}
+        other: "%{stars} stars × %{mine} of %{total} merged PRs = %{points}"
       hide: Hide contribution
+      less_than_one: less than 1
       merged: "%{mine} of %{total} merged PRs"
       show_again: Show contribution
     email_field:
@@ -384,14 +388,18 @@ en:
         contributions_reverse: Fewest contributions
         contributions_today: Contributions today
         contributions_today_reverse: Fewest contributions today
+        creators: Top creators
+        creators_reverse: Fewest own stars
+        most_trending: Most trending
+        most_trending_reverse: Rarely trending
         new: Newcomers
         new_reverse: Old members
-        projects: Top projects
+        projects: Most projects
         projects_reverse: Fewest projects
         top: Top contributors
         top_reverse: Least contributors
         trending: Trending today
-        trending_reverse: Least trending
+        trending_reverse: Least trending today
       sort_label: Sort
       title: Community
     repository_tile:
@@ -434,9 +442,29 @@ en:
         trending: Trending today
         trending_reverse: Least Trending
     user_tile:
+      comments:
+        one: Comment
+        other: Comments
       contributions:
         one: Contribution
         other: Contributions
+      posts:
+        one: Post
+        other: Posts
+      projects:
+        one: Project
+        other: Projects
+      share:
+        contributed_projects:
+          one: 1 contributed project
+          other: "%{number} contributed projects"
+        projects:
+          one: 1 project
+          other: "%{number} projects"
+      trend:
+        contributed: contributed
+        label: Stars earned per day in the last %{weeks} weeks
+        own: own
   views:
     pagination:
       first: "&laquo; First"

@@ -203,7 +203,7 @@
                   <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-dark-600 text-dark-400">Hidden</span>
                 <% end %>
               </td>
-              <td class="text-sm whitespace-nowrap"><%= comment.created_at.strftime("%-d %b %Y") %></td>
+              <td class="text-sm whitespace-nowrap"><%= comment.created_at.strftime("%-d %B %Y") %></td>
             </tr>
           <% end %>
         </tbody>
@@ -253,7 +253,7 @@
                 </span>
               </td>
               <td class="max-w-xs truncate text-dark-400"><%= report.description.presence || "-" %></td>
-              <td class="text-sm whitespace-nowrap"><%= report.created_at.strftime("%-d %b %Y") %></td>
+              <td class="text-sm whitespace-nowrap"><%= report.created_at.strftime("%-d %B %Y") %></td>
             </tr>
           <% end %>
         </tbody>

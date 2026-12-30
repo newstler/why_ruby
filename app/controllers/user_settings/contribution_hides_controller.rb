@@ -31,7 +31,9 @@ class UserSettings::ContributionHidesController < ApplicationController
           turbo_stream.replace("contributions_panel", partial: "users/contributions_panel",
             locals: { contributions:, hidden_contributions:, user: current_user }),
           turbo_stream.update("contributions_count", html: contributions.size.to_s),
-          turbo_stream.replace("profile_stars", partial: "users/profile_stars", locals: { user: current_user })
+          turbo_stream.replace("profile_stars", partial: "users/profile_stars", locals: { user: current_user }),
+          turbo_stream.replace_all(".profile-trend", partial: "users/profile_trend",
+            locals: { trend: User.daily_stars_earned([ current_user ]).fetch(current_user.id) })
         ]
       end
       format.html { redirect_to user_path(current_user) }

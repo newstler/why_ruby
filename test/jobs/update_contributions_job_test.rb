@@ -27,6 +27,18 @@ class UpdateContributionsJobTest < ActiveJob::TestCase
     assert_equal 5.0, @user.contribution_snapshots.sole.score
   end
 
+  test "only the nightly run recounts who led the most days" do
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT).to_return(status: 500)
+    StarSnapshot.delete_all
+    @user.projects.first.star_snapshots.create!(recorded_on: 30.days.ago.to_date, stars: 1)
+
+    UpdateContributionsJob.perform_now(@user.id)
+    assert_equal 0, @user.reload.trending_days_count
+
+    UpdateContributionsJob.perform_now
+    assert_equal 1, @user.reload.trending_days_count
+  end
+
   test "signing in fetches contributions for a user who has none yet" do
     stub_request(:get, %r{api\.github\.com/users/}).to_return(status: 200, body: "[]")
 

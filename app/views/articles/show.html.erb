@@ -10,7 +10,7 @@
       <div>
         <h1 class="text-3xl font-bold text-dark-50"><%= @article.title %></h1>
         <p class="text-sm text-dark-400 mt-2">
-          <%= @article.user.name %> &middot; <%= l(@article.created_at, format: :short) %>
+          <%= @article.user.name %> &middot; <%= l(@article.created_at, format: "%d %B %H:%M") %>
         </p>
       </div>
       <div class="flex items-center gap-2">

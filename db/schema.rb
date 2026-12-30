@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_30_150000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_180000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -663,6 +663,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_150000) do
     t.string "twitter"
     t.string "unconfirmed_email"
     t.boolean "unsubscribed_from_newsletter", default: false, null: false
+    t.integer "trending_days_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "username", null: false
     t.string "website"

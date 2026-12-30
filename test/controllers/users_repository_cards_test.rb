@@ -95,6 +95,7 @@ class UsersRepositoryCardsTest < ActionDispatch::IntegrationTest
       assert_select "footer", text: /50 of 200 merged PRs/
       assert_select "footer [data-share-bar][style=?]", "width: 25.0%"
       assert_select "footer", text: /Earned\s+250/
+      assert_select "footer [role=tooltip]", "1,000 stars × 50 of 200 merged PRs = 250"
     end
   end
 
@@ -107,6 +108,33 @@ class UsersRepositoryCardsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "data-level", response.body
+  end
+
+  test "the profile header carries the community card's chart under the stars" do
+    snapshot(@project, 1 => 100, 0 => 130)
+
+    get user_path(@user)
+
+    # Once for wide screens and once for phones
+    assert_select ".profile-trend [data-controller='trend'] polyline", 4
+  end
+
+  test "the owner's settings button sits under the chart" do
+    sign_in @user
+
+    get user_path(@user)
+
+    assert_select "#profile_stars ~ div .profile-trend"
+    assert_select "#profile_stars ~ div ~ [data-controller='dropdown'] button", text: /Settings/
+  end
+
+  test "hiding a repository redraws the chart along with the total" do
+    other = @user.projects.create!(name: "other", github_url: "https://github.com/x/other", stars: 1)
+    sign_in @user
+
+    post user_settings_repository_hide_path, params: { repo_url: other.github_url }, as: :turbo_stream
+
+    assert_select "turbo-stream[action=replace][targets='.profile-trend']"
   end
 
   private

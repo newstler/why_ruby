@@ -67,10 +67,22 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     assert_equal [ "Smallest Contributions", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
   end
 
-  test "the community menu lists top contributors right after trending" do
+  test "the community menu lists most trending right after trending today" do
     get users_path
 
     labels = css_select("[data-dropdown-target='menu'] a").map { _1.text.strip }
-    assert_equal [ "Least trending", "Top contributors" ], labels.first(2)
+    assert_equal [ "Least trending today", "Most trending", "Top creators", "Most projects", "Top contributors" ], labels.first(5)
+  end
+
+  test "most trending puts whoever led the most days first" do
+    other = users(:user_without_testimonial)
+    @user.update_columns(trending_days_count: 2)
+    other.update_columns(trending_days_count: 5)
+
+    get users_path(sort: "most_trending")
+
+    profiles = css_select("#users-grid-mobile h2").map { _1.text.strip }
+    assert_equal [ other, @user ].map(&:display_name), profiles.first(2)
+    assert_select "[data-dropdown-target='menu'] a", "Rarely trending"
   end
 end

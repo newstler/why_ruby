@@ -45,10 +45,10 @@
           <%= render "users/profile_avatar", user: @user, wrapper_id: "profile_avatar_desktop", size: "w-36 h-[130px]", text_size: "text-5xl" %>
 
           <% total_stars = @user.total_stars %>
-          <div class="flex flex-col flex-1">
-            <!-- First line: Name, social links, and stars -->
-            <div class="flex items-baseline justify-between gap-3 mb-2">
-              <div class="flex items-baseline gap-3">
+          <div class="flex items-start flex-1 gap-6 min-w-0">
+            <div class="flex flex-col flex-1 min-w-0">
+              <!-- First line: Name and social links -->
+              <div class="flex items-baseline gap-3 mb-2">
                 <h1 class="text-4xl font-black text-gray-900"><%= @user.display_name %></h1>
 
                 <!-- Social Links -->
@@ -74,12 +74,9 @@
                   </div>
                 <% end %>
               </div>
-              <%= render "users/profile_stars", user: @user %>
-            </div>
 
-            <!-- Bio, Company/Location + Settings -->
-            <div class="flex items-start gap-3">
-              <div class="flex-1 min-w-0">
+              <!-- Bio, Company/Location -->
+              <div>
                 <% if @user.bio.present? %>
                   <p class="text-gray-700 mb-2 lg:max-w-[66%]"<% if current_user == @user %> title="To update your bio, company, location or contacts, edit them on GitHub — changes sync here automatically within a day."<% end %>><%= sanitize(@user.bio_html.presence || linkify_bio(@user.bio), tags: %w[a], attributes: %w[href target rel class]) %></p>
                 <% end %>
@@ -98,6 +95,12 @@
                   <% end %>
                 </div>
               </div>
+            </div>
+
+            <%# Its own column, so that the chart under the total doesn't push the bio down %>
+            <div class="<%= class_names("flex flex-col items-end flex-shrink-0 gap-2", "w-56 lg:w-80": total_stars > 0) %>">
+              <%= render "users/profile_stars", user: @user %>
+              <div class="w-full"><%= render "users/profile_trend", trend: @star_trend %></div>
               <% if current_user == @user %>
                 <div class="relative flex-shrink-0" data-controller="dropdown">
                   <button type="button" class="flex items-center gap-x-2 text-sm rounded-full cursor-pointer bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 px-3 py-2" data-action="click->dropdown#toggle click@window->dropdown#hide">
@@ -155,7 +158,9 @@
               <% end %>
             </div>
           </div>
-          
+
+          <div class="mb-4"><%= render "users/profile_trend", trend: @star_trend %></div>
+
           <!-- Bio -->
           <% if @user.bio.present? %>
             <p class="text-gray-700 mb-3"<% if current_user == @user %> title="To update your bio, company, location or contacts, edit them on GitHub — changes sync here automatically within a day."<% end %>><%= sanitize(@user.bio_html.presence || linkify_bio(@user.bio), tags: %w[a], attributes: %w[href target rel class]) %></p>

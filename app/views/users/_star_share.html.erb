@@ -1,0 +1,33 @@
+<%#
+  One line: own projects on the left, contributed ones on the right, and centred between them
+  a thin bar splitting the two by those counts. Its colours are the legend of the chart above.
+  Locals:
+    - user: whose figures
+%>
+<% own = user.github_repos_count.to_i %>
+<% contributed = user.contributed_repos_count %>
+<% own_share = merged_share(own, own + contributed) %>
+<% projects = t("users.user_tile.share.projects", count: user.github_repos_count.to_i, number: number_with_delimiter(user.github_repos_count.to_i)) %>
+<% contributions = t("users.user_tile.share.contributed_projects", count: contributed, number: number_with_delimiter(contributed)) %>
+<% sides = {
+     own: [ "icons/folder.svg", projects, own ],
+     contributed: [ "fork.svg", contributions, contributed ]
+   } %>
+
+<span class="grid w-full grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 font-semibold text-gray-600 whitespace-nowrap">
+  <% sides.each do |kind, (icon, words, count)| %>
+    <span class="flex items-center gap-1 <%= "order-last justify-self-end" if kind == :contributed %>" data-side="<%= kind %>">
+      <%= inline_svg_tag icon, class: "w-3.5 h-3.5 text-gray-400", aria_hidden: true %>
+      <span class="sr-only"><%= words %></span>
+      <span aria-hidden="true"><%= number_with_delimiter(count) %></span>
+    </span>
+  <% end %>
+
+  <span class="flex h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
+    <% if own + contributed > 0 %>
+      <%# A small part keeps a sliver, and none at all has no width %>
+      <span class="<%= class_names("bg-amber-300", "min-w-1": own > 0) %>" data-share="own" style="width: <%= own_share %>%"></span>
+      <span class="<%= class_names("bg-gray-300", "min-w-1": contributed > 0) %>" data-share="contributed" style="width: <%= (100 - own_share).round(1) %>%"></span>
+    <% end %>
+  </span>
+</span>

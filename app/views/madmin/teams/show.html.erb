@@ -161,7 +161,7 @@
               </span>
             </td>
             <td><%= chats.count { |c| c.user_id == membership.user_id } %></td>
-            <td class="text-sm"><%= membership.created_at.strftime("%-d %b %Y") %></td>
+            <td class="text-sm"><%= membership.created_at.strftime("%-d %B %Y") %></td>
           </tr>
         <% end %>
       </tbody>
@@ -211,7 +211,7 @@
             <td class="<%= (chat.total_cost || 0) >= 0.10 ? 'text-red-400' : 'text-emerald-400' %>">
               <% if chat.total_cost.zero? %>-<% elsif chat.total_cost < 0.0001 %>&lt;$0.0001<% else %>$<%= '%.4f' % chat.total_cost %><% end %>
             </td>
-            <td><%= chat.created_at.strftime("%-d %b %Y") %></td>
+            <td><%= chat.created_at.strftime("%-d %B %Y") %></td>
           </tr>
         <% end %>
       </tbody>

@@ -80,6 +80,8 @@ class UsersController < ApplicationController
 
     @users = apply_sorting(@users)
     @users = @users.page(params[:page]).per(20)
+
+    @star_trends = User.daily_stars_earned(@users.to_a + @other_country_users.to_a)
   end
 
   def show
@@ -126,6 +128,7 @@ class UsersController < ApplicationController
     @project_dir = params[:project_dir] == "asc" ? "asc" : "desc"
     @ruby_repos = sort_projects(@ruby_repos)
     @star_histories = StarSnapshot.histories(@ruby_repos + @hidden_repos)
+    @star_trend = User.daily_stars_earned([ @user ]).fetch(@user.id)
 
     @contribution_sort = params[:contribution_sort].presence || "stars"
     @contribution_dir = params[:contribution_dir] == "asc" ? "asc" : "desc"
@@ -183,6 +186,13 @@ class UsersController < ApplicationController
       # Today's stars plus today's contribution points; ties go to the all-time totals.
       sql_direction = direction == :asc ? "ASC" : "DESC"
       scope.order(Arel.sql("stars_gained + contribution_score_today #{sql_direction}"), total_stars_order(direction))
+    when "most_trending"
+      # Days spent first in "Trending today".
+      scope.order(trending_days_count: direction).order(total_stars_order(direction))
+    when "creators"
+      # Stars on their own projects alone.
+      sql_direction = direction == :asc ? "ASC" : "DESC"
+      scope.order(Arel.sql("COALESCE(github_stars_sum, 0) #{sql_direction}"), total_stars_order(direction))
     when "contributions"
       scope.order(contribution_score: direction, github_stars_sum: direction)
     when "contributions_today"
@@ -192,9 +202,9 @@ class UsersController < ApplicationController
     when "old"
       scope.order(created_at: direction)
     when "projects"
-      # Their own projects and the ones they contributed to.
+      # How many projects of their own, as their cards show.
       sql_direction = direction == :asc ? "ASC" : "DESC"
-      scope.order(Arel.sql("COALESCE(github_repos_count, 0) + contributed_repos_count #{sql_direction}"))
+      scope.order(Arel.sql("COALESCE(github_repos_count, 0) #{sql_direction}"), total_stars_order(direction))
     when "az"
       scope.order(Arel.sql("COALESCE(name, username) #{direction == :asc ? 'ASC' : 'DESC'}"))
     else

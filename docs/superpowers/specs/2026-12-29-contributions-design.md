@@ -26,20 +26,22 @@ Only merged pull requests count. Direct commits do not.
 
 ## Ratings on the community page
 
-People see one number: stars. It is the stars on their own projects plus their contribution points, and the green bubble is both gains added together. Points are never shown as a separate number, because they are a share of stars and looked like a PR count when shown apart.
+People see one number: stars. It is the stars on their own projects plus their contribution points, and the green bubble is both gains added together. Points are never shown under their own name, because they are a share of stars and looked like a PR count when shown apart. Since 2026-12-30 the community card shows that one total, and tells own from contributed stars only by colour on its daily chart.
 
 | Rating | Sorted by | Tie-break |
 |---|---|---|
 | Default | stars gained today + contribution points today | total stars |
-| Top contributors (second in the menu) | total stars | |
-| Top projects | own projects plus contributed projects | |
+| Top creators (added 2026-12-30) | stars on own projects | total stars |
+| Most projects (was "Top projects"; own projects only since 2026-12-30) | own projects, the number the card shows | total stars |
+| Top contributors (fifth in the menu, after the two trending sorts, Top creators and Most projects) | total stars | |
 | Contributions, all time | all-time points | personal stars **(my call)** |
 | Contributions, today | points today | all-time points **(my call)** |
 
+- "Most trending" (added 2026-12-30, second in the menu) sorts by the number of days a person led "Trending today": each day since gains were first recorded goes to whoever earned the most stars, own plus contributed, with the larger total winning a tie. The nightly update recounts every day, so past contributed points are valued at today's repository stars.
 - "Points today" uses PRs merged in the 24 hours before the nightly update, with the same formula.
 - A user's totals are rounded to whole stars when stored.
 - The default replaces the current "Trending today" default. The posts, comments and stars sorts are removed; stars duplicated Top contributors.
-- The user card shows "N Contributions" next to "N Projects": merged PRs in the repositories that count.
+- The user card shows own projects and contributed projects, as icons with counts, either side of a bar, as wide on every card, that splits by those two counts.
 
 ## Profile page
 
