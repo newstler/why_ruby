@@ -1,4 +1,6 @@
 class UsersController < ApplicationController
+  include CommunityFiltering
+
   def index
     @users = User.visible
 
@@ -16,64 +18,10 @@ class UsersController < ApplicationController
       @dir = "desc"
     end
 
-    # Apply filters if present
-    if params[:location].present?
-      @filter_location = params[:location].strip
-      is_country_only = !@filter_location.include?(", ")
-
-      if is_country_only
-        # Country-only filter: include all users from that country
-        @users = @users.from_country(@filter_location)
-      else
-        @users = @users.by_normalized_location(@filter_location)
-
-        # Extract country code and load users from other parts of the country
-        @filter_country_code = @filter_location.split(", ").last
-        @other_country_users = User.visible
-                                   .from_country(@filter_country_code)
-                                   .where.not(normalized_location: @filter_location)
-        @other_country_users = apply_sorting(@other_country_users)
-        @other_country_users = @other_country_users.page(params[:other_page]).per(20)
-      end
-
-      # Compute bounding box for map zoom-to-location
-      filtered_users = is_country_only ? User.visible.from_country(@filter_location) : User.visible.by_normalized_location(@filter_location)
-      geo_bounds = filtered_users
-                       .where.not(latitude: nil, longitude: nil)
-                       .pick(Arel.sql("MIN(latitude)"), Arel.sql("MAX(latitude)"),
-                             Arel.sql("MIN(longitude)"), Arel.sql("MAX(longitude)"))
-      if geo_bounds&.all?(&:present?)
-        @filter_geo_bounds = { south: geo_bounds[0], north: geo_bounds[1], west: geo_bounds[2], east: geo_bounds[3] }
-      end
-    end
-
-    if params[:company].present?
-      @filter_company = params[:company].strip
-      company_tokens = @filter_company.split(/\s+/)
-      if company_tokens.size > 1
-        @users = @users.where(company_tokens.map { "company LIKE ?" }.join(" OR "), *company_tokens.map { |t| "%#{User.sanitize_sql_like(t)}%" })
-      else
-        @users = @users.where(company: @filter_company)
-      end
-    end
-
-    if params[:open_to_work] == "1"
-      @users = @users.where(open_to_work: true)
-      @filter_open_to_work = true
-    end
-
-    # Map bounds filtering
-    if params[:south].present? && params[:north].present? && params[:west].present? && params[:east].present?
-      south, north = params[:south].to_f, params[:north].to_f
-      west, east = params[:west].to_f, params[:east].to_f
-      @bounds = { south: south, north: north, west: west, east: east }
-
-      @users = @users.where(latitude: south..north)
-      if west <= east
-        @users = @users.where(longitude: west..east)
-      else
-        @users = @users.where("longitude >= ? OR longitude <= ?", west, east)
-      end
+    @listing = :people
+    @users = filter_people(@users)
+    if (nearby = elsewhere_in_country)
+      @other_country_users = apply_sorting(nearby).page(params[:other_page]).per(20)
     end
 
     @total_users_count = @users.count

@@ -57,6 +57,9 @@ ignore_unused:
   - 'users.index.join_suffix'
   - 'users.index.keywords'
   - 'users.repository_tile.*'
+  # WhyRuby: keys built from the view or sort key
+  - 'community.header.show_*'
+  - 'projects.sort_menu.*'
   # WhyRuby: auth and controller messages
   - 'auth.*'
   - 'controllers.*'

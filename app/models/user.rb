@@ -353,7 +353,7 @@ class User < ApplicationRecord
   end
 
   def invalidate_map_cache
-    Rails.cache.delete("community_map_data")
+    Rails.cache.delete("community_map_data/v2")
   end
 
   def purge_avatar

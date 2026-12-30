@@ -1,0 +1,55 @@
+      <div class="relative" data-controller="dropdown">
+      <button type="button" class="flex items-center gap-x-2 text-sm rounded-full cursor-pointer bg-gray-100 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 px-3 py-2" data-action="click->dropdown#toggle click@window->dropdown#hide">
+        <%= inline_svg_tag "sort.svg", class: "w-4 h-4 text-gray-400" %>
+        <span class="text-gray-700 font-medium">
+          <% effective_sort = (@sort == 'old' ? 'new' : @sort) %>
+          <% effective_dir  = (@sort == 'old' ? 'asc' : @dir) %>
+          <% closed_label = case effective_sort
+             when 'trending' then (effective_dir == 'asc' ? t('users.index.sort.trending_reverse') : t('users.index.sort.trending'))
+             when 'most_trending' then (effective_dir == 'asc' ? t('users.index.sort.most_trending_reverse') : t('users.index.sort.most_trending'))
+             when 'creators' then (effective_dir == 'asc' ? t('users.index.sort.creators_reverse') : t('users.index.sort.creators'))
+             when 'contributions' then (effective_dir == 'asc' ? t('users.index.sort.contributions_reverse') : t('users.index.sort.contributions'))
+             when 'contributions_today' then (effective_dir == 'asc' ? t('users.index.sort.contributions_today_reverse') : t('users.index.sort.contributions_today'))
+             when 'new' then (effective_dir == 'asc' ? t('users.index.sort.new_reverse') : t('users.index.sort.new'))
+             when 'projects' then (effective_dir == 'asc' ? t('users.index.sort.projects_reverse') : t('users.index.sort.projects'))
+             when 'az' then (effective_dir == 'asc' ? t('users.index.sort.az') : t('users.index.sort.az_reverse'))
+             else (effective_dir == 'asc' ? t('users.index.sort.top_reverse') : t('users.index.sort.top'))
+             end %>
+          <%= closed_label %>
+        </span>
+        <%= inline_svg_tag "chevron-down.svg", class: "h-5 w-5 text-gray-400" %>
+      </button>
+
+      <div class="hidden absolute z-50 mt-2 w-64 divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black/5 focus:outline-none left-0 md:left-auto md:right-0 origin-top-left md:origin-top-right" data-dropdown-target="menu">
+        <div class="py-1">
+          <% # Helper to compute label and dir per option, showing the opposite for current based on direction %>
+          <% def sort_link(label_key, reverse_label_key, key, current_sort, current_dir, filters)
+               is_current = (current_sort == key)
+               label = if is_current
+                 # If currently ascending, opposite is descending -> use main label; if descending, opposite is ascending -> use reverse label
+                 current_dir == 'asc' ? t(label_key) : t(reverse_label_key)
+               else
+                 t(label_key)
+               end
+               dir = if is_current
+                 current_dir == 'asc' ? 'desc' : 'asc'
+               else
+                 # Defaults: az -> asc, others -> desc
+                 key == 'az' ? 'asc' : 'desc'
+               end
+               link_to label, community_index_path(sort: key, dir: dir, location: filters[:location], company: filters[:company], open_to_work: filters[:open_to_work], **filters.fetch(:bounds, {})), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 focus:bg-gray-100 focus:text-gray-900 focus:outline-none cursor-pointer"
+             end %>
+
+          <% filter_params = { location: @filter_location, company: @filter_company, bounds: @bounds || {}, open_to_work: @filter_open_to_work ? "1" : nil } %>
+          <%= sort_link('users.index.sort.trending', 'users.index.sort.trending_reverse', 'trending', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.most_trending', 'users.index.sort.most_trending_reverse', 'most_trending', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.creators', 'users.index.sort.creators_reverse', 'creators', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.projects', 'users.index.sort.projects_reverse', 'projects', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.top', 'users.index.sort.top_reverse', 'top', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.contributions', 'users.index.sort.contributions_reverse', 'contributions', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.contributions_today', 'users.index.sort.contributions_today_reverse', 'contributions_today', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.new', 'users.index.sort.new_reverse', 'new', @sort, @dir, filter_params) %>
+          <%= sort_link('users.index.sort.az', 'users.index.sort.az_reverse', 'az', @sort, @dir, filter_params) %>
+        </div>
+      </div>
+      </div>

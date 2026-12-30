@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_30_180000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_200000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -513,6 +513,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_180000) do
     t.index ["user_id"], name: "index_reports_on_user_id"
   end
 
+  create_table "repository_star_snapshots", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.date "recorded_on", null: false
+    t.integer "stars", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["contributed_repository_id", "recorded_on"], name: "idx_on_contributed_repository_id_recorded_on_07b2ee4006", unique: true
+    t.index ["recorded_on"], name: "index_repository_star_snapshots_on_recorded_on"
+  end
+
   create_table "settings", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
     t.string "carto_api_key"
     t.datetime "created_at", null: false
@@ -708,6 +718,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_180000) do
   add_foreign_key "rails_error_dashboard_error_occurrences", "rails_error_dashboard_error_logs", column: "error_log_id"
   add_foreign_key "reports", "posts"
   add_foreign_key "reports", "users"
+  add_foreign_key "repository_star_snapshots", "contributed_repositories"
   add_foreign_key "star_snapshots", "projects"
   add_foreign_key "team_languages", "languages"
   add_foreign_key "team_languages", "teams"

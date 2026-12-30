@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   constraints host: Rails.application.config.x.domains.community do
     root "users#index", as: :rubycommunity_root
     get "map_data", to: "users/map_data#show", as: :rubycommunity_map_data
+    get "projects", to: "projects#index", as: :rubycommunity_projects
     get "community", to: redirect("/", status: 301)
     get "community/:id", to: redirect("/%{id}", status: 301), constraints: { id: /[^\/]+/ }
     get ":id", to: "users#show", as: :rubycommunity_user, constraints: { id: /[^\/\.]+/ }
@@ -90,6 +91,7 @@ Rails.application.routes.draw do
   # Community routes — local development fallback for rubycommunity.org (see domain constraint above)
   get "community", to: "users#index", as: :users
   get "community/map_data", to: "users/map_data#show", as: :community_map_data
+  get "community/projects", to: "projects#index", as: :community_projects
   get "community/:id", to: "users#show", as: :user
 
   # Tags routes

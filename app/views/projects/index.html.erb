@@ -1,0 +1,41 @@
+<% content_for(:full_title) { t(".title", site: t("meta.community.site_name")) } %>
+
+<%= render "community/map" %>
+
+<turbo-frame id="community-content" data-turbo-action="advance">
+<% bounds_params = @bounds || {} %>
+<% filters = { sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **bounds_params } %>
+
+<%= render "users/community_nav" %>
+
+<% content_for :head do %>
+  <meta name="description" content="<%= t(".summary") %>">
+  <link rel="canonical" href="<%= community_root_canonical_url.delete_suffix("/") %><%= "/projects" %>">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<%= t(".title", site: t("meta.community.site_name")) %>">
+  <meta property="og:description" content="<%= t(".summary") %>">
+  <meta property="og:image" content="<%= versioned_og_image_url("og-image-community.png") %>">
+  <meta name="twitter:card" content="summary_large_image">
+<% end %>
+
+<div class="space-y-8">
+  <%= render "community/header", count: @total_count, noun: t(".project_count", count: @total_count), sort_menu: "projects/sort_menu" %>
+
+  <div class="!-mt-10 md:!-mt-6">
+    <%= render "projects/section", projects: @projects, prefix: "",
+          next_url: (community_projects_path(**filters, page: @projects.next_page) unless @projects.last_page? || @projects.total_pages.zero?) %>
+  </div>
+
+  <%# Only once all the main list is loaded %>
+  <% if @other_country_projects&.any? && @bounds.blank? %>
+    <% if @projects.last_page? || @projects.total_pages.zero? %>
+      <%= render "projects/other_country", projects: @other_country_projects,
+            next_url: (community_projects_path(**filters, other_page: @other_country_projects.next_page) unless @other_country_projects.last_page?) %>
+    <% else %>
+      <div id="other-country-section-placeholder"></div>
+    <% end %>
+  <% end %>
+
+  <%= render "community/cta" %>
+</div>
+</turbo-frame>

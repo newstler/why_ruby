@@ -11,6 +11,11 @@ en:
     default: Default
     sign_out: Sign Out
     untitled: Untitled
+  community:
+    header:
+      built_with: built with Ruby.
+      show_projects: Show Projects
+      show_users: Show Developers
   countries:
     AD: Andorra
     AE: United Arab Emirates
@@ -329,6 +334,32 @@ en:
         label: Tags
         placeholder: Type to search tags or create new ones (separate with commas)
         placeholder_with_tags: Add more tags...
+  projects:
+    card:
+      members: Members who own or contributed to it
+    index:
+      project_count:
+        one: project
+        other: projects
+      summary: Ruby projects built and contributed to by the Ruby community
+      title: "%{site} — Projects"
+    other_country:
+      from_elsewhere: from other parts of %{country}
+    pagination:
+      next: Next
+    section:
+      loading: Loading more...
+    sort_menu:
+      az: A–Z by name
+      az_reverse: Z–A by name
+      contributors: Most contributors
+      contributors_reverse: Fewest contributors
+      recent: Recently updated
+      recent_reverse: Least recently updated
+      stars: Top stars
+      stars_reverse: Fewest stars
+      trending: Trending today
+      trending_reverse: Least trending
   shared:
     community:
       description: Connect with %{count} passionate Ruby developers from around the

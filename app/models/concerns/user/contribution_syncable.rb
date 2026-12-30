@@ -57,8 +57,12 @@ module User::ContributionSyncable
         result[:errors] << "Failed to score #{user.username}: #{e.message}"
       end
 
-      # First places compare everyone, so they are only recounted by the nightly run.
-      count_trending_days! unless user_id
+      # First places compare everyone, and star history covers every repository,
+      # so both belong to the nightly run alone.
+      unless user_id
+        count_trending_days!
+        RepositoryStarSnapshot.record!
+      end
 
       result
     end

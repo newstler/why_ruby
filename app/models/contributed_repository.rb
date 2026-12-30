@@ -2,6 +2,7 @@
 class ContributedRepository < ApplicationRecord
   has_many :merged_pull_requests, dependent: :delete_all
   has_many :hidden_contributions, dependent: :delete_all
+  has_many :star_snapshots, class_name: "RepositoryStarSnapshot", dependent: :delete_all
 
   # Repositories that earn points. Archived ones count: the merged work was real.
   scope :countable, -> { where(language: "Ruby", fork: false, available: true, stars: 1..) }

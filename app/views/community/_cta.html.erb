@@ -1,0 +1,17 @@
+  <!-- Community CTA -->
+  <% if user_signed_in? %>
+    <div class="mt-8 mb-8 text-center">
+      <% tweet_text = "Explore Ruby developers' open source projects and connect with the community! Join us → https://rubycommunity.org" %>
+      <%= link_to t('users.index.invite_friends'),
+          "https://x.com/intent/tweet?text=#{CGI.escape(tweet_text)}",
+          target: "_blank",
+          rel: "noopener",
+          class: "text-gray-400 hover:text-gray-600 transition-colors" %>
+    </div>
+  <% else %>
+    <div class="mt-8 mb-8 text-center">
+      <%= button_to github_auth_with_return_path, method: :post, data: { turbo: false }, class: "text-gray-400 hover:text-gray-600 transition-colors cursor-pointer" do %>
+        <%= t('users.index.join_community') %>
+      <% end %>
+    </div>
+  <% end %>

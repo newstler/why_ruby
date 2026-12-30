@@ -1,0 +1,29 @@
+<%#
+  A list of projects that grows as it is scrolled.
+  Locals:
+    - projects: a page of CommunityProject
+    - prefix: starts the ids, so that two lists can share a page
+    - next_url: the following page, nil on the last one
+%>
+<div data-controller="infinite-scroll">
+  <% [ [ 3, "lg", "desktop", "hidden lg:flex" ], [ 2, "md", "tablet", "hidden md:flex lg:hidden" ] ].each do |count, size, name, visibility| %>
+    <div id="<%= prefix %>projects-grid-<%= name %>" class="<%= visibility %> gap-6">
+      <% count.times do |column| %>
+        <div id="<%= prefix %>projects-column-<%= size %>-<%= column + 1 %>" class="flex-1 basis-0 min-w-0 space-y-6">
+          <%= render partial: "projects/card", collection: projects.to_a.values_at(*column.step(projects.size - 1, count).to_a), as: :project %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <div id="<%= prefix %>projects-grid-mobile" class="md:hidden space-y-6">
+    <%= render partial: "projects/card", collection: projects.to_a, as: :project %>
+  </div>
+
+  <div data-infinite-scroll-target="loading" class="hidden mt-8 text-center text-gray-500"><%= t(".loading") %></div>
+
+  <%= render "projects/pagination", prefix: prefix, next_url: next_url %>
+
+  <% if next_url %>
+    <div id="<%= prefix %>infinite-scroll-sentinel" data-infinite-scroll-sentinel class="h-1"></div>
+  <% end %>
+</div>

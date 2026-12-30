@@ -1,0 +1,32 @@
+<%# The next page of one of the two lists, dealt into the columns of each layout. %>
+<% other = params[:other_page].present? && @other_country_projects.present? %>
+<% projects = other ? @other_country_projects : @projects %>
+<% prefix = other ? "other-" : "" %>
+<% filters = { sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **(@bounds || {}) } %>
+<% next_url = community_projects_path(**filters, (other ? :other_page : :page) => projects.next_page) unless projects.last_page? || projects.empty? %>
+<% start = (projects.current_page - 1) * projects.limit_value %>
+
+<% [ [ 3, "lg" ], [ 2, "md" ] ].each do |count, size| %>
+  <% projects.to_a.each_with_index.group_by { |_, index| (start + index) % count }.each do |column, pairs| %>
+    <%= turbo_stream.append "#{prefix}projects-column-#{size}-#{column + 1}" do %>
+      <%= render partial: "projects/card", collection: pairs.map(&:first), as: :project %>
+    <% end %>
+  <% end %>
+<% end %>
+<%= turbo_stream.append "#{prefix}projects-grid-mobile" do %>
+  <%= render partial: "projects/card", collection: projects.to_a, as: :project %>
+<% end %>
+
+<%= turbo_stream.replace "#{prefix}infinite-scroll-pagination" do %>
+  <%= render "projects/pagination", prefix: prefix, next_url: next_url %>
+<% end %>
+<% unless next_url %>
+  <%= turbo_stream.remove "#{prefix}infinite-scroll-sentinel" %>
+<% end %>
+
+<% if !other && !next_url && @other_country_projects&.any? && @bounds.blank? %>
+  <%= turbo_stream.replace "other-country-section-placeholder" do %>
+    <%= render "projects/other_country", projects: @other_country_projects,
+          next_url: (community_projects_path(**filters, other_page: @other_country_projects.next_page) unless @other_country_projects.last_page?) %>
+  <% end %>
+<% end %>
