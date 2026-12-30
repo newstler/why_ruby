@@ -9,7 +9,7 @@
 <% hidden ||= false %>
 <% user ||= nil %>
 <% action = if user && user_signed_in? && current_user == user
-     render "users/hide_button", url: user_settings_repository_hide_path, params: { repo_url: repository.github_url },
+     render "users/hide_button", url: user_settings_repository_hide_path, params: { repo_url: repository.github_url, **params.permit(:project_sort, :project_dir).to_h.symbolize_keys },
        hidden: hidden, title: hidden ? t("users.repository_tile.show_again") : t("users.repository_tile.hide")
    end %>
 

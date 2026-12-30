@@ -152,6 +152,20 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(targets=".profile-stars-mobile")
   end
 
+  test "hiding a repository keeps the chosen order, and so does the next button" do
+    add_project "apple", stars: 1
+    add_project "mango", stars: 50
+    add_project "zebra", stars: 10
+    sign_in @user
+
+    post user_settings_repository_hide_path,
+      params: { repo_url: "https://github.com/x/mango", project_sort: "az", project_dir: "desc" }, as: :turbo_stream
+
+    assert_operator response.body.index("x/zebra"), :<, response.body.index("x/apple")
+    assert_includes response.body, %(name="project_sort" value="az")
+    assert_includes response.body, %(name="project_dir" value="desc")
+  end
+
   private
 
   def add_project(name, stars:, gained: 0)

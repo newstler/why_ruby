@@ -17,7 +17,8 @@ class UserSettings::RepositoryHidesController < ApplicationController
 
   def render_projects_update
     current_user.reload
-    @ruby_repos = User.sorted_projects(current_user.visible_ruby_repositories).items
+    @ruby_repos = User.sorted_projects(current_user.visible_ruby_repositories,
+      sort: params[:project_sort], dir: params[:project_dir]).items
     @hidden_repos = current_user.hidden_ruby_repositories
     @star_histories = StarSnapshot.histories(@ruby_repos + @hidden_repos)
 
