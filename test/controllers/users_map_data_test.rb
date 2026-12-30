@@ -67,5 +67,4 @@ class UsersMapDataTest < ActionDispatch::IntegrationTest
       assert_nil Rails.cache.read(User::MAP_CACHE_KEY)
     end
   end
-
 end

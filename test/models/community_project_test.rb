@@ -235,5 +235,4 @@ class CommunityProjectTest < ActiveSupport::TestCase
 
     assert_match "index_star_snapshots_on_recorded_on", plan
   end
-
 end

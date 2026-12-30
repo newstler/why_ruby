@@ -185,5 +185,4 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_empty lookups
   end
-
 end
