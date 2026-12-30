@@ -1,6 +1,6 @@
 class Users::MapDataController < ApplicationController
   def show
-    data = Rails.cache.fetch("community_map_data/v2", expires_in: 1.hour) do
+    data = Rails.cache.fetch(User::MAP_CACHE_KEY, expires_in: 1.hour) do
       with_projects = CommunityProject.member_ids
 
       User.visible

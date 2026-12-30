@@ -36,6 +36,8 @@ class User < ApplicationRecord
   # Callbacks
   before_save :precompute_bio_html, if: :will_save_change_to_bio?
   after_save :enqueue_location_normalization, if: :saved_change_to_location?
+  MAP_CACHE_KEY = "community_map_data/v2"
+
   after_save :purge_avatar, if: :remove_avatar
   after_commit :invalidate_map_cache, if: -> {
     saved_change_to_latitude? || saved_change_to_longitude? ||
@@ -134,6 +136,7 @@ class User < ApplicationRecord
     return unless project && !project.hidden?
     project.update!(hidden: true)
     recalculate_visible_stats!
+    invalidate_map_cache
   end
 
   def unhide_repository!(repo_url)
@@ -141,6 +144,7 @@ class User < ApplicationRecord
     return unless project && project.hidden?
     project.update!(hidden: false)
     recalculate_visible_stats!
+    invalidate_map_cache
   end
 
   def recalculate_visible_stats!
@@ -355,7 +359,7 @@ class User < ApplicationRecord
   end
 
   def invalidate_map_cache
-    Rails.cache.delete("community_map_data/v2")
+    Rails.cache.delete(MAP_CACHE_KEY)
   end
 
   def purge_avatar

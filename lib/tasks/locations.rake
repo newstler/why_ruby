@@ -30,7 +30,7 @@ namespace :locations do
       end
     end
 
-    Rails.cache.delete("community_map_data")
+    Rails.cache.delete(User::MAP_CACHE_KEY)
     puts "Done! #{User.where.not(latitude: nil).count} users have coordinates. Map cache cleared."
   end
 end
