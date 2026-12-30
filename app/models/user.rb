@@ -137,6 +137,7 @@ class User < ApplicationRecord
     project.update!(hidden: true)
     recalculate_visible_stats!
     invalidate_map_cache
+    forget_daily_stars
   end
 
   def unhide_repository!(repo_url)
@@ -145,6 +146,7 @@ class User < ApplicationRecord
     project.update!(hidden: false)
     recalculate_visible_stats!
     invalidate_map_cache
+    forget_daily_stars
   end
 
   def recalculate_visible_stats!

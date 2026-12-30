@@ -66,6 +66,25 @@ class User::StarTrendingTest < ActiveSupport::TestCase
     assert_equal 0, @user.reload.trending_days_count
   end
 
+  test "a listing keeps each chart for an hour, and hiding something redraws it" do
+    user = users(:user_with_testimonial)
+    repository = contributed_repositories(:popular_gem)
+    user.merged_pull_requests.create!(contributed_repository: repository, number: 1, merged_at: 2.days.ago)
+    previous = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    earned = -> { User.listed_daily_stars_earned([ user ]).fetch(user.id).contributed.sum }
+
+    assert_equal 5.0, earned.call
+
+    user.merged_pull_requests.create!(contributed_repository: repository, number: 2, merged_at: 2.days.ago)
+    assert_no_queries { assert_equal 5.0, earned.call }
+
+    user.hide_contribution!(repository)
+    assert_equal 0, earned.call
+  ensure
+    Rails.cache = previous
+  end
+
   private
 
   def snapshots_for(user, stars_by_days_ago)

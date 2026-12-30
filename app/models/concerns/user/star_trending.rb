@@ -8,6 +8,24 @@ module User::StarTrending
   Trend = Data.define(:first_day, :own, :contributed)
 
   class_methods do
+    # As +daily_stars_earned+, for the listings: working it out is most of their load time,
+    # so each person's is kept for an hour.
+    def listed_daily_stars_earned(users)
+      by_key = users.to_h { |user| [ daily_stars_cache_key(user.id), user ] }
+      trends = Rails.cache.read_multi(*by_key.keys).transform_keys { |key| by_key.fetch(key).id }
+
+      missing = by_key.values.reject { |user| trends.key?(user.id) }
+      if missing.any?
+        fresh = daily_stars_earned(missing)
+        Rails.cache.write_multi(fresh.transform_keys { |id| daily_stars_cache_key(id) }, expires_in: 1.hour)
+        trends.merge!(fresh)
+      end
+
+      trends
+    end
+
+    def daily_stars_cache_key(user_id) = [ "daily_stars_earned", user_id, Date.current ]
+
     # Trends for many people in a fixed number of queries, keyed by user id.
     def daily_stars_earned(users, first_day: Date.current - (DAYS - 1))
       days = (Date.current - first_day).to_i + 1
@@ -86,4 +104,8 @@ module User::StarTrending
       end
     end
   end
+
+  private
+
+  def forget_daily_stars = Rails.cache.delete(self.class.daily_stars_cache_key(id))
 end

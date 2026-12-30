@@ -17,7 +17,7 @@ class UsersController < ApplicationController
     @leaders = @users.ranking_leaders
     @users = @users.ranked_by(@sort).page(params[:page]).per(20)
 
-    @star_trends = User.daily_stars_earned(@users.to_a + @other_country_users.to_a)
+    @star_trends = User.listed_daily_stars_earned(@users.to_a + @other_country_users.to_a)
   end
 
   def show

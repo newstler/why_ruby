@@ -29,12 +29,14 @@ module User::Contributing
     hidden_contributions.find_or_create_by!(contributed_repository: repository)
     rescore_contributions!
     invalidate_map_cache
+    forget_daily_stars
   end
 
   def unhide_contribution!(repository)
     hidden_contributions.where(contributed_repository: repository).delete_all
     rescore_contributions!
     invalidate_map_cache
+    forget_daily_stars
   end
 
   def recalculate_contributions!(now: Time.current)
