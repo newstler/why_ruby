@@ -30,7 +30,7 @@ class CommunityAwardsTest < ActionDispatch::IntegrationTest
     assert_leader "top", @contributor, /600/
     assert_leader "contributions", @shipper, /9 PRs/
     assert_leader "contributions_today", @shipper, /\+30/
-    assert_leader "new", @shipper, /#{I18n.l(@shipper.created_at.to_date, format: :short)}/
+    assert_leader "new", @shipper, /#{I18n.l(@shipper.created_at.to_date, format: "%B %d")}/
     assert_select "[data-award]", 8
     assert_select "[data-controller=dropdown] [data-dropdown-target=menu] a[href*='sort=']", 0
   end

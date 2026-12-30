@@ -8,7 +8,7 @@ module CommunityAwardsHelper
     when "contributions" then t("community.awards.pull_requests", count: value, formatted: number_with_delimiter(value))
     when "contributors" then t("community.awards.people", count: value)
     when "projects" then number_with_delimiter(value)
-    when "new", "recent" then l(value, format: :short)
+    when "new", "recent" then l(value, format: "%B %d")
     end
   end
 
