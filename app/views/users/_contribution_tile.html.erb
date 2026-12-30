@@ -8,7 +8,7 @@
 <% repository = contribution.repository %>
 <% owner, name = repository.name_with_owner.split("/", 2) %>
 <% action = if user_signed_in? && current_user == user
-     render "users/hide_button", url: user_settings_contribution_hide_path, params: { repository_id: repository.id },
+     render "users/hide_button", url: user_settings_contribution_hide_path, params: { repository_id: repository.id, **params.permit(:contribution_sort, :contribution_dir).to_h.symbolize_keys },
        hidden: hidden, title: hidden ? t("users.contribution_tile.show_again") : t("users.contribution_tile.hide")
    end %>
 

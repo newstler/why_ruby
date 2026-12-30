@@ -128,6 +128,30 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     assert_select "[data-award=most_trending][aria-current=true]"
   end
 
+  test "hiding a contribution keeps the chosen order, and so does the next button" do
+    sign_in @user
+    alpha = ContributedRepository.find_by!(github_id: "R_alpha")
+
+    post user_settings_contribution_hide_path,
+      params: { repository_id: alpha.id, contribution_sort: "az", contribution_dir: "desc" }, as: :turbo_stream
+
+    assert_operator response.body.index("charlie</span>"), :<, response.body.index("bravo</span>")
+    assert_includes response.body, %(name="contribution_sort" value="az")
+    assert_includes response.body, %(name="contribution_dir" value="desc")
+  end
+
+  test "hiding a contribution redraws the star total on narrow screens too" do
+    sign_in @user
+    alpha = ContributedRepository.find_by!(github_id: "R_alpha")
+
+    get user_path(@user)
+    assert_select ".profile-stars-mobile", 1
+
+    post user_settings_contribution_hide_path, params: { repository_id: alpha.id }, as: :turbo_stream
+
+    assert_includes response.body, %(targets=".profile-stars-mobile")
+  end
+
   private
 
   def add_project(name, stars:, gained: 0)

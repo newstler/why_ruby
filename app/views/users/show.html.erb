@@ -122,9 +122,7 @@
               <!-- Name and stars row -->
               <div class="flex items-baseline justify-between gap-2 mb-1">
                 <h1 class="text-3xl font-bold text-gray-900"><%= @user.display_name %></h1>
-                <% if total_stars > 0 %>
-                  <%= render "shared/star_rating", count: total_stars, gained: @user.total_stars_gained, size: :header %>
-                <% end %>
+                <%= render "users/profile_stars_mobile", user: @user %>
               </div>
 
               <!-- Social Links -->
