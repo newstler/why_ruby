@@ -672,10 +672,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_210000) do
     t.integer "stars_gained", default: 0, null: false
     t.string "timezone"
     t.decimal "total_cost", precision: 12, scale: 6, default: "0.0", null: false
+    t.integer "trending_days_count", default: 0, null: false
     t.string "twitter"
     t.string "unconfirmed_email"
     t.boolean "unsubscribed_from_newsletter", default: false, null: false
-    t.integer "trending_days_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "username", null: false
     t.string "website"
