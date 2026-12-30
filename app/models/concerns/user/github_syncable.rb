@@ -21,6 +21,23 @@ module User::GithubSyncable
     OpenSSL::SSL::SSLError
   ].freeze
 
+  # What a sync reads of each repository.
+  REPOSITORY_PAGE_FIELDS = <<~GRAPHQL
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on Repository {
+        name
+        description
+        stargazerCount
+        url
+        forks { totalCount }
+        diskUsage
+        pushedAt
+        repositoryTopics(first: 10) { nodes { topic { name } } }
+      }
+    }
+  GRAPHQL
+
   # Sync from OAuth callback data
   def sync_github_data_from_oauth!(auth_data)
     api_token = auth_data.credentials.token
@@ -94,7 +111,7 @@ module User::GithubSyncable
 
       users_with_usernames.each_with_index do |user, index|
         user_data = response.dig(:data, :"user_#{index}")
-        repos_data = response.dig(:data, :"repos_#{index}", :nodes)
+        first_page = response.dig(:data, :"repos_#{index}")
 
         if user_data.nil?
           failed += 1
@@ -103,7 +120,8 @@ module User::GithubSyncable
         end
 
         begin
-          update_user_from_graphql(user, user_data, repos_data || [])
+          repositories = all_repositories(user.username, first_page, api_token)
+          update_user_from_graphql(user, user_data, repositories)
           Team.find_or_create_for_user!(user)
           updated += 1
         rescue => e
@@ -181,6 +199,31 @@ module User::GithubSyncable
       end
     end
 
+    # One page of a person's own Ruby repositories. GitHub serves 100 a page, 1,000 in all.
+    def repository_search(username, after: nil)
+      cursor = ", after: #{after.to_json}" if after
+      query = "user:#{username} language:Ruby fork:false archived:false sort:updated"
+
+      "search(query: #{query.to_json}, type: REPOSITORY, first: 100#{cursor})"
+    end
+
+    # The first page's repositories and those of every page after it. A page that fails
+    # raises, because syncing part of the list would archive the rest.
+    def all_repositories(username, page, api_token)
+      repositories = page&.dig(:nodes).to_a
+
+      while page&.dig(:pageInfo, :hasNextPage)
+        search = repository_search(username, after: page.dig(:pageInfo, :endCursor))
+        response = github_graphql_request("query { repos: #{search} { #{REPOSITORY_PAGE_FIELDS} } }", api_token)
+        page = response.dig(:data, :repos)
+        raise "Repository page failed: #{response[:errors]&.first}" unless page
+
+        repositories += page[:nodes]
+      end
+
+      repositories
+    end
+
     def build_batch_query(users)
       user_queries = users.each_with_index.map do |user, index|
         <<~GRAPHQL
@@ -195,28 +238,7 @@ module User::GithubSyncable
             location
             avatarUrl
           }
-          repos_#{index}: search(query: "user:#{user.username} language:Ruby fork:false archived:false sort:updated", type: REPOSITORY, first: 100) {
-            nodes {
-              ... on Repository {
-                name
-                description
-                stargazerCount
-                url
-                forks {
-                  totalCount
-                }
-                diskUsage
-                pushedAt
-                repositoryTopics(first: 10) {
-                  nodes {
-                    topic {
-                      name
-                    }
-                  }
-                }
-              }
-            }
-          }
+          repos_#{index}: #{repository_search(user.username)} { #{REPOSITORY_PAGE_FIELDS} }
         GRAPHQL
       end.join("\n")
 
@@ -257,37 +279,48 @@ module User::GithubSyncable
   private
 
   def fetch_ruby_repositories(github_username, api_token)
-    uri = URI("https://api.github.com/users/#{github_username}/repos?per_page=100&sort=pushed")
-    request = Net::HTTP::Get.new(uri)
-    request["Accept"] = "application/vnd.github.v3+json"
-    request["Authorization"] = "Bearer #{api_token}" if api_token.present?
+    repos = fetch_repositories(github_username, api_token)
 
-    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }
+    repos.select do |repo|
+      next if repo["fork"]
+      repo["language"] == "Ruby" ||
+      repo["description"]&.downcase&.include?("ruby") ||
+      repo["name"]&.downcase&.include?("ruby") ||
+      repo["name"]&.downcase&.include?("rails")
+    end.map do |repo|
+      {
+        name: repo["name"],
+        description: repo["description"],
+        stars: repo["stargazers_count"],
+        url: repo["html_url"],
+        forks_count: repo["forks_count"],
+        size: repo["size"],
+        topics: repo["topics"] || [],
+        pushed_at: repo["pushed_at"]
+      }
+    end.sort_by { |r| -r[:stars] }
+  end
 
-    if response.code == "200"
-      repos = JSON.parse(response.body)
+  # Every page of a person's repositories, or none at all if one of them fails.
+  def fetch_repositories(github_username, api_token)
+    repositories = []
 
-      repos.select do |repo|
-        next if repo["fork"]
-        repo["language"] == "Ruby" ||
-        repo["description"]&.downcase&.include?("ruby") ||
-        repo["name"]&.downcase&.include?("ruby") ||
-        repo["name"]&.downcase&.include?("rails")
-      end.map do |repo|
-        {
-          name: repo["name"],
-          description: repo["description"],
-          stars: repo["stargazers_count"],
-          url: repo["html_url"],
-          forks_count: repo["forks_count"],
-          size: repo["size"],
-          topics: repo["topics"] || [],
-          pushed_at: repo["pushed_at"]
-        }
-      end.sort_by { |r| -r[:stars] }
-    else
-      Rails.logger.error "GitHub API returned #{response.code} for #{github_username}: #{response.body}"
-      []
+    1.step do |page|
+      uri = URI("https://api.github.com/users/#{github_username}/repos?per_page=100&sort=pushed&page=#{page}")
+      request = Net::HTTP::Get.new(uri)
+      request["Accept"] = "application/vnd.github.v3+json"
+      request["Authorization"] = "Bearer #{api_token}" if api_token.present?
+
+      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }
+
+      unless response.code == "200"
+        Rails.logger.error "GitHub API returned #{response.code} for #{github_username}: #{response.body}"
+        return []
+      end
+
+      batch = JSON.parse(response.body)
+      repositories.concat(batch)
+      return repositories if batch.size < 100
     end
   end
 end

@@ -159,7 +159,54 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     assert_nil user.email
   end
 
+  test "batch_sync_github_data! follows every page of repositories" do
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile, repos_0: repository_page("one", cursor: "next")))
+      .then.to_return(graphql_response(repos: repository_page("two")))
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:updated], result[:errors].inspect
+    assert_equal %w[one two], @user.projects.active.where(name: %w[one two]).pluck(:name).sort
+    assert_requested :post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT, times: 2
+  end
+
+  test "batch_sync_github_data! archives nothing when a later page fails" do
+    before = @user.projects.active.pluck(:id).sort
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile, repos_0: repository_page("one", cursor: "next")))
+      .then.to_return(status: 401, body: "")
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:failed]
+    assert_equal before, @user.projects.active.pluck(:id).sort
+  end
+
+  test "sync_github_data_from_oauth! reads every page of repositories" do
+    repo = ->(name) { { name:, html_url: "https://github.com/octocat/#{name}", language: "Ruby", stargazers_count: 1 } }
+    stub_request(:get, /users\/octocat\/repos.*[?&]page=1\b/).to_return(body: Array.new(100) { repo.call("r#{_1}") }.to_json)
+    stub_request(:get, /users\/octocat\/repos.*[?&]page=2\b/).to_return(body: [ repo.call("last") ].to_json)
+
+    @user.sync_github_data_from_oauth!(oauth_data(email: nil))
+
+    assert_equal 101, @user.reload.github_repos_count
+  end
+
   private
+
+  def profile
+    { login: "octocat", name: "The Octocat", email: nil, avatarUrl: "https://example.com/a.png" }
+  end
+
+  def repository_page(name, cursor: nil)
+    { pageInfo: { hasNextPage: cursor.present?, endCursor: cursor },
+      nodes: [ { name:, url: "https://github.com/octocat/#{name}", stargazerCount: 1 } ] }
+  end
+
+  def graphql_response(data)
+    { status: 200, body: { data: }.to_json }
+  end
 
   def oauth_data(email:)
     OmniAuth::AuthHash.new(
