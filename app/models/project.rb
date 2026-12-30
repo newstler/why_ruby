@@ -19,9 +19,9 @@ class Project < ApplicationRecord
   end
 
   def stars_gained
-    snapshots = star_snapshots.recent.limit(2).pluck(:stars)
-    return 0 if snapshots.size < 2
-    [ snapshots.first - snapshots.last, 0 ].max
+    (latest_on, latest), (previous_on, previous) = star_snapshots.recent.limit(2).pluck(:recorded_on, :stars)
+    return 0 unless previous_on && latest_on - StarSnapshot::MAX_GAP <= previous_on
+    [ latest - previous, 0 ].max
   end
 
   def record_snapshot!(force: false)

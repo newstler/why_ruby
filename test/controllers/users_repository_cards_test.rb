@@ -119,13 +119,14 @@ class UsersRepositoryCardsTest < ActionDispatch::IntegrationTest
     assert_select ".profile-trend [data-controller='trend'] polyline", 4
   end
 
-  test "the owner's settings button sits under the chart" do
+  test "the owner's settings button sits in the header, not under the chart" do
     sign_in @user
 
     get user_path(@user)
 
     assert_select "#profile_stars ~ div .profile-trend"
-    assert_select "#profile_stars ~ div ~ [data-controller='dropdown'] button", text: /Settings/
+    assert_select "nav [data-controller='dropdown'] button", text: /Settings/
+    assert_select "#profile_stars ~ div ~ [data-controller='dropdown']", 0
   end
 
   test "hiding a repository redraws the chart along with the total" do

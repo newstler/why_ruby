@@ -62,6 +62,7 @@ module User::ContributionSyncable
       unless user_id
         count_trending_days!
         RepositoryStarSnapshot.record!
+        CommunityProject.count_trending_days!
       end
 
       result

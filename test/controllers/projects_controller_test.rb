@@ -18,7 +18,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get community_projects_path
 
     assert_response :success
-    assert_equal [ "admin-tool", "awesome-rails-gem", "bigorg/popular-gem" ], titles
+    assert_equal [ "admin_test/admin-tool", "rubyist1/awesome-rails-gem", "bigorg/popular-gem" ], titles
     assert_select "#projects-grid-mobile a[href=?]", user_path(@fan)
     assert_select "h1", /projects/
   end
@@ -26,7 +26,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "sorts by today's trend unless asked otherwise" do
     get community_projects_path
 
-    assert_select "[data-controller=dropdown] button span", "Trending today"
+    assert_select "[data-award=trending][aria-current=true] a", "Trending today"
   end
 
   test "has no missing translations" do
@@ -48,7 +48,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get users_path(location: "DE", sort: "new")
     assert_select "a[data-turbo-frame=_top][href=?]", community_projects_path(location: "DE"), text: "Show Projects"
 
-    get community_projects_path(location: "DE", sort: "az")
+    get community_projects_path(location: "DE", sort: "recent")
     assert_select "a[data-turbo-frame=_top][href=?]", users_path(location: "DE"), text: "Show Developers"
   end
 
@@ -65,14 +65,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "lists the projects of the people in the filtered map area" do
     get community_projects_path(south: 52, north: 53, west: 13, east: 14)
 
-    assert_equal [ "awesome-rails-gem", "bigorg/popular-gem" ], titles
+    assert_equal [ "rubyist1/awesome-rails-gem", "bigorg/popular-gem" ], titles
   end
 
   test "lists the rest of the country after a city, without repeating" do
     get community_projects_path(location: "Berlin, DE")
 
-    assert_equal [ "awesome-rails-gem", "bigorg/popular-gem" ], titles
-    assert_equal [ "admin-tool" ], titles(within: "#other-projects-grid-mobile")
+    assert_equal [ "rubyist1/awesome-rails-gem", "bigorg/popular-gem" ], titles
+    assert_equal [ "admin_test/admin-tool" ], titles(within: "#other-projects-grid-mobile")
   end
 
   test "has no open to work filter, and ignores one carried over from the people view" do
@@ -88,17 +88,19 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", community_projects_path, text: "Show Projects"
   end
 
-  test "sorts by name" do
-    get community_projects_path(sort: "az", dir: "asc")
+  test "sorts by recent activity" do
+    MergedPullRequest.update_all(merged_at: 1.minute.ago)
 
-    assert_equal [ "admin-tool", "awesome-rails-gem", "bigorg/popular-gem" ], titles
+    get community_projects_path(sort: "recent")
+
+    assert_equal "bigorg/popular-gem", titles.first
   end
 
   test "appends the next page as a turbo stream" do
     25.times { |i| @fan.projects.create!(name: "p#{i}", github_url: "https://github.com/rubyist1/p#{i}") }
 
     get community_projects_path
-    assert_select "#infinite-scroll-pagination a[rel=next][href=?]", community_projects_path(dir: "desc", page: 2, sort: "trending")
+    assert_select "#infinite-scroll-pagination a[rel=next][href=?]", community_projects_path(page: 2, sort: "trending")
 
     get community_projects_path(page: 2), as: :turbo_stream
 
@@ -113,7 +115,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "draws a star chart only where there is history" do
-    get community_projects_path(sort: "az", dir: "asc")
+    get community_projects_path
 
     # admin-tool and awesome-rails-gem have records, popular-gem has none.
     assert_select "#projects-grid-mobile [data-controller=heatmap]", 2
@@ -124,7 +126,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get community_projects_path(south: -20, north: -10, west: 170, east: -170)
 
-    assert_equal [ "awesome-rails-gem", "bigorg/popular-gem" ], titles
+    assert_equal [ "rubyist1/awesome-rails-gem", "bigorg/popular-gem" ], titles
   end
 
   test "keeps the rest of the country back until the city's list is complete, then pages it" do

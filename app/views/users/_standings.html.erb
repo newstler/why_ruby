@@ -1,0 +1,26 @@
+<%#
+  A person's place in the community rankings, under the chart of their stars.
+  Rendered once per layout, and replaced by Turbo Stream when something is hidden.
+  Locals:
+    - user: whose places
+%>
+<%# The titles are looked up by ranking, which i18n-tasks can't follow: %>
+<%# i18n-tasks-use t("users.standings.titles.most_trending") t("users.standings.titles.creators") %>
+<%# i18n-tasks-use t("users.standings.titles.projects") t("users.standings.titles.top") %>
+<%# i18n-tasks-use t("users.standings.titles.contributions") %>
+<ul class="profile-standings">
+  <% user.standings.each do |standing| %>
+    <li data-standing="<%= standing.ranking %>" class="flex items-center gap-2 py-0.5 text-xs">
+      <span class="w-9 shrink-0 font-bold tabular-nums text-gray-900"><%= standing.place.ordinalize %></span>
+      <%= link_to t("users.standings.titles.#{standing.ranking}"), community_index_path(sort: standing.ranking),
+            class: "min-w-0 flex-1 truncate font-semibold text-gray-500 transition-colors hover:text-red-600 hover:underline", data: { turbo_frame: "_top" } %>
+      <span class="flex shrink-0 items-center gap-0.5 font-semibold tabular-nums text-gray-600">
+        <% if standing.ranking == "most_trending" %>
+          <%= t("users.standings.led", count: standing.value) %>
+        <% else %>
+          <%= award_value(standing.ranking, standing.value) %>
+        <% end %>
+      </span>
+    </li>
+  <% end %>
+</ul>

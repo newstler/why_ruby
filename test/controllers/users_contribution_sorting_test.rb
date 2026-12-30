@@ -18,7 +18,8 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
   end
 
   {
-    nil => %w[bravo charlie alpha],
+    nil => %w[alpha bravo charlie], # org/alpha is the only one that gained today
+    { contribution_sort: "stars" } => %w[bravo charlie alpha],
     { contribution_sort: "stars", contribution_dir: "asc" } => %w[alpha charlie bravo],
     { contribution_sort: "recent" } => %w[alpha charlie bravo],
     { contribution_sort: "prs" } => %w[charlie bravo alpha],
@@ -29,8 +30,50 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     test "contributions sorted by #{params || 'default'}" do
       get user_path(@user, params)
 
-      assert_equal expected, css_select("#contributions_panel [data-single-column] h3").map { _1.text.strip.delete_prefix("org/") }
+      assert_equal expected, contribution_names
     end
+  end
+
+  test "with nothing gained today, contributions keep their usual order and offer no trending sort" do
+    @user.update_columns(contribution_score_today: 0)
+
+    get user_path(@user, contribution_sort: "trending")
+
+    assert_equal %w[bravo charlie alpha], contribution_names
+    assert_equal "Smallest Contributions", menu_labels("contributions").first
+    assert_empty menu_labels("contributions").grep(/Trending/i)
+  end
+
+  test "projects that gained today come first, and trending leads the menu" do
+    add_project "quiet", stars: 50
+    add_project "rising", stars: 5, gained: 3
+
+    get user_path(@user)
+
+    assert_equal %w[rising quiet], project_names
+    assert_equal "Least Trending", menu_labels("projects").first
+    assert_select "[data-tabs-name='projects'] button span", "Trending today"
+  end
+
+  test "with nothing gained today, projects offer no trending sort" do
+    add_project "quiet", stars: 50
+    add_project "still", stars: 5
+
+    get user_path(@user, project_sort: "trending")
+
+    assert_equal "Least Recent", menu_labels("projects").first
+    assert_empty menu_labels("projects").grep(/Trending/i)
+  end
+
+  test "the list stays in trending order after a repository is hidden" do
+    add_project "quiet", stars: 50
+    add_project "rising", stars: 5, gained: 3
+    add_project "gone", stars: 1
+    sign_in @user
+
+    post user_settings_repository_hide_path, params: { repo_url: "https://github.com/x/gone" }, as: :turbo_stream
+
+    assert_operator response.body.index("x/rising"), :<, response.body.index("x/quiet")
   end
 
   test "a tile shows the share gained today on the grey star" do
@@ -64,14 +107,13 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     get user_path(@user)
 
     labels = css_select("[data-tabs-name='contributions'] [data-dropdown-target='menu'] a").map { _1.text.strip }
-    assert_equal [ "Smallest Contributions", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
+    assert_equal [ "Least Trending", "Top Contributions", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
   end
 
-  test "the community menu lists most trending right after trending today" do
+  test "the community awards list most trending right after trending today" do
     get users_path
 
-    labels = css_select("[data-dropdown-target='menu'] a").map { _1.text.strip }
-    assert_equal [ "Least trending today", "Most trending", "Top creators", "Most projects", "Top contributors" ], labels.first(5)
+    assert_equal %w[trending most_trending], css_select("[data-award]").first(2).map { _1["data-award"] }
   end
 
   test "most trending puts whoever led the most days first" do
@@ -83,6 +125,23 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
 
     profiles = css_select("#users-grid-mobile h2").map { _1.text.strip }
     assert_equal [ other, @user ].map(&:display_name), profiles.first(2)
-    assert_select "[data-dropdown-target='menu'] a", "Rarely trending"
+    assert_select "[data-award=most_trending][aria-current=true]"
   end
+
+  private
+
+  def add_project(name, stars:, gained: 0)
+    @user.projects.where.not("github_url LIKE ?", "https://github.com/x/%").destroy_all
+    project = @user.projects.create!(name:, github_url: "https://github.com/x/#{name}", stars:, pushed_at: 1.day.ago)
+    return if gained.zero?
+
+    project.star_snapshots.create!(stars: stars - gained, recorded_on: Date.yesterday)
+    project.star_snapshots.create!(stars:, recorded_on: Date.current)
+  end
+
+  def project_names = css_select("#projects_panel [data-single-column] h3").map { _1.text.strip.delete_prefix("x/") }
+
+  def contribution_names = css_select("#contributions_panel [data-single-column] h3").map { _1.text.strip.delete_prefix("org/") }
+
+  def menu_labels(tab) = css_select("[data-tabs-name='#{tab}'] [data-dropdown-target='menu'] a").map { _1.text.strip }
 end

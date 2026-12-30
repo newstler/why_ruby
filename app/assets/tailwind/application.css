@@ -24,14 +24,11 @@
 }
 
 @layer utilities {
-  /* Sticky header for tablets/desktops */
-  .sticky-tablet { position: static; }
+  /* Sticky header for wide screens */
+  .sticky-desktop { position: static; }
 
-  @media (min-width: 768px) and (min-height: 600px) and (orientation: portrait) {
-    .sticky-tablet { position: sticky; }
-  }
   @media (min-width: 1400px) and (min-height: 600px) {
-    .sticky-tablet { position: sticky; }
+    .sticky-desktop { position: sticky; }
   }
 
   /* Shorter map on landscape tablets */

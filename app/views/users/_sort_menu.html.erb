@@ -3,13 +3,11 @@
   Locals:
     - tab: the tab it belongs to
     - prefix: its params are <prefix>_sort and <prefix>_dir
-    - keys: sort keys in menu order, the first one being the default
-    - current: the active sort key
-    - dir: "asc" or "desc"
+    - listing: the sorts on offer, the active one and its direction
 %>
 <% label = ->(key, natural) { t("users.sort_menu.#{tab}.#{key}#{"_reverse" unless natural}") } %>
 <% natural_dir = ->(key) { key == "az" ? "asc" : "desc" } %>
-<% current = keys.first unless keys.include?(current) %>
+<% keys, current, dir = listing.keys, listing.sort, listing.dir %>
 
 <div data-tabs-target="tabExtra" data-tabs-name="<%= tab %>" class="hidden mt-3 md:mt-0 md:mb-3">
   <div class="relative" data-controller="dropdown">

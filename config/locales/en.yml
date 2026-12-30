@@ -12,8 +12,19 @@ en:
     sign_out: Sign Out
     untitled: Untitled
   community:
+    awards:
+      days:
+        one: 1 day
+        other: "%{count} days"
+      people:
+        one: 1 person
+        other: "%{count} people"
+      pull_requests:
+        one: 1 PR
+        other: "%{formatted} PRs"
     header:
       built_with: built with Ruby.
+      join: Join
       show_projects: Show Projects
       show_users: Show Developers
   countries:
@@ -335,6 +346,12 @@ en:
         placeholder: Type to search tags or create new ones (separate with commas)
         placeholder_with_tags: Add more tags...
   projects:
+    awards:
+      contributors: Most contributors
+      most_trending: Most trending
+      recent: Recently active
+      stars: Most stars
+      trending: Trending today
     card:
       members: Members who own or contributed to it
     index:
@@ -349,17 +366,6 @@ en:
       next: Next
     section:
       loading: Loading more...
-    sort_menu:
-      az: A–Z by name
-      az_reverse: Z–A by name
-      contributors: Most contributors
-      contributors_reverse: Fewest contributors
-      recent: Recently updated
-      recent_reverse: Least recently updated
-      stars: Top stars
-      stars_reverse: Fewest stars
-      trending: Trending today
-      trending_reverse: Least trending
   shared:
     community:
       description: Connect with %{count} passionate Ruby developers from around the
@@ -378,6 +384,15 @@ en:
     star_rating:
       gained: Stars gained since yesterday
   users:
+    awards:
+      contributions: Most contributions
+      contributions_today: Today's contributor
+      creators: Top creator
+      most_trending: Most trending
+      new: Newcomer
+      projects: Most projects
+      top: Top contributor
+      trending: Trending today
     contribution_tile:
       earned: Earned
       explanation:
@@ -409,29 +424,9 @@ en:
       join_suffix: "%{count} passionate Ruby developers from around the world and
         explore their projects, posts, and stories"
       keywords: ruby developers, ruby community, ruby programmers, rails developers
-      passionate_verb:
-        one: is
-        other: are
-      sort:
-        az: A–Z by name
-        az_reverse: Z–A by name
-        contributions: Most contributions
-        contributions_reverse: Fewest contributions
-        contributions_today: Contributions today
-        contributions_today_reverse: Fewest contributions today
-        creators: Top creators
-        creators_reverse: Fewest own stars
-        most_trending: Most trending
-        most_trending_reverse: Rarely trending
-        new: Newcomers
-        new_reverse: Old members
-        projects: Most projects
-        projects_reverse: Fewest projects
-        top: Top contributors
-        top_reverse: Least contributors
-        trending: Trending today
-        trending_reverse: Least trending today
-      sort_label: Sort
+      passionate:
+        one: who is passionate about Ruby.
+        other: who are passionate about Ruby.
       title: Community
     repository_tile:
       heatmap:
@@ -445,6 +440,8 @@ en:
       hide: Hide repository
       no_description: No description provided
       show_again: Show repository
+    settings_menu:
+      label: Settings
     show:
       contributions_tab: Contributions
       hidden: Hidden
@@ -463,6 +460,8 @@ en:
         repo_stars_reverse: Smallest Projects
         stars: Top Contributions
         stars_reverse: Smallest Contributions
+        trending: Trending today
+        trending_reverse: Least Trending
       projects:
         az: A-Z
         az_reverse: Z-A
@@ -472,6 +471,17 @@ en:
         stars_reverse: Fewest Stars
         trending: Trending today
         trending_reverse: Least Trending
+    standings:
+      led:
+        one: led 1 day
+        other: led %{count} days
+      titles:
+        contributions: Most contributions
+        creators: Top creators
+        most_trending: Most trending
+        projects: Most projects
+        top: Top contributors
+      trending_today: Trending today
     user_tile:
       comments:
         one: Comment

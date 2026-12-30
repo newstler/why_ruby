@@ -2,7 +2,7 @@
 <% other = params[:other_page].present? && @other_country_projects.present? %>
 <% projects = other ? @other_country_projects : @projects %>
 <% prefix = other ? "other-" : "" %>
-<% filters = { sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **(@bounds || {}) } %>
+<% filters = { sort: @sort, location: @filter_location, company: @filter_company, **(@bounds || {}) } %>
 <% next_url = community_projects_path(**filters, (other ? :other_page : :page) => projects.next_page) unless projects.last_page? || projects.empty? %>
 <% start = (projects.current_page - 1) * projects.limit_value %>
 

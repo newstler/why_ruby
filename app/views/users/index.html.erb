@@ -35,7 +35,7 @@
 <% end %>
 
 <div class="space-y-8">
-  <%= render "community/header", count: @total_users_count, noun: t("users.index.developer_count", count: @total_users_count), sort_menu: "users/community_sort" %>
+  <%= render "community/header", count: @total_users_count, noun: t("users.index.developer_count", count: @total_users_count), awards: "users/awards" %>
 
   <!-- Community Members Grid with Infinite Scroll -->
   <div data-controller="infinite-scroll" class="!-mt-10 md:!-mt-6">
@@ -99,7 +99,7 @@
     <!-- Pagination (hidden, used for infinite scroll) -->
     <div id="infinite-scroll-pagination" data-infinite-scroll-target="pagination" class="hidden">
       <% if @users.total_pages > 1 && !@users.last_page? %>
-        <%= link_to "Next", community_index_path(page: @users.next_page, sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, open_to_work: @filter_open_to_work ? "1" : nil, **bounds_params), rel: "next" %>
+        <%= link_to "Next", community_index_path(page: @users.next_page, sort: @sort, location: @filter_location, company: @filter_company, open_to_work: @filter_open_to_work ? "1" : nil, **bounds_params), rel: "next" %>
       <% end %>
     </div>
 
@@ -117,7 +117,6 @@
                  other_country_users: @other_country_users,
                  filter_country_code: @filter_country_code,
                  sort: @sort,
-                 dir: @dir,
                  filter_location: @filter_location,
                  filter_company: @filter_company %>
     <% else %>

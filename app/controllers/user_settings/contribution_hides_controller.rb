@@ -22,8 +22,8 @@ class UserSettings::ContributionHidesController < ApplicationController
   end
 
   def render_contributions_update
-    contributions = current_user.contributions
-    hidden_contributions = current_user.contributions(hidden: true)
+    contributions = User.sorted_contributions(current_user.contributions).items
+    hidden_contributions = User.sorted_contributions(current_user.contributions(hidden: true)).items
 
     respond_to do |format|
       format.turbo_stream do
@@ -32,6 +32,8 @@ class UserSettings::ContributionHidesController < ApplicationController
             locals: { contributions:, hidden_contributions:, user: current_user }),
           turbo_stream.update("contributions_count", html: contributions.size.to_s),
           turbo_stream.replace("profile_stars", partial: "users/profile_stars", locals: { user: current_user }),
+          turbo_stream.replace_all(".profile-standings", partial: "users/standings", locals: { user: current_user }),
+          turbo_stream.replace_all(".profile-crown", partial: "users/profile_crown", locals: { user: current_user }),
           turbo_stream.replace_all(".profile-trend", partial: "users/profile_trend",
             locals: { trend: User.daily_stars_earned([ current_user ]).fetch(current_user.id) })
         ]

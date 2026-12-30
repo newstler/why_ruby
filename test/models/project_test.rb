@@ -7,6 +7,15 @@ class ProjectTest < ActiveSupport::TestCase
     @archived = projects(:archived_project)
   end
 
+  test "stars gained since a record older than a week are not today's" do
+    @project.star_snapshots.delete_all
+    @project.star_snapshots.create!(recorded_on: 2.months.ago.to_date, stars: 10)
+    @project.star_snapshots.create!(recorded_on: Date.current, stars: 500)
+
+    assert_equal 0, @project.stars_gained
+    assert_equal 0, User.daily_stars_earned([ @project.user ]).fetch(@project.user_id).own.last
+  end
+
   test "validates name presence" do
     @project.name = nil
     assert_not @project.valid?

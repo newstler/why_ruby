@@ -1,0 +1,4 @@
+<%= link_to community_user_url(leader), class: class_names("group flex items-center gap-2 hover:text-red-600", "text-gray-900": !active), data: { turbo_frame: "_top" } do %>
+  <%= render "shared/gem_avatar", user: leader, size: "w-6 h-[21px]", text_size: "text-xs", show_open_to_work: false, thick_border: true %>
+  <span class="truncate font-medium"><%= leader.display_name %></span>
+<% end %>

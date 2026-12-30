@@ -41,7 +41,7 @@ module RepositoryCardsHelper
 
   def daily_star_gains(history)
     history.to_a.each_cons(2)
-      .filter_map { |(_, before), (date, after)| [ date, after - before ] if after > before }
+      .filter_map { |(since, before), (date, after)| [ date, after - before ] if after > before && date - StarSnapshot::MAX_GAP <= since }
       .to_h
   end
 

@@ -1,0 +1,3 @@
+<% filters = { location: @filter_location, company: @filter_company, **(@bounds || {}) } %>
+<%= render "community/awards", rankings: CommunityProject::SORTS, current: @sort, scope: "projects.awards",
+      sort_path: ->(key) { community_projects_path(sort: key, **filters) }, leaders: @leaders, leader_partial: "projects/award_leader" %>

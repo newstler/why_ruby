@@ -10,6 +10,10 @@ class StarSnapshot < ApplicationRecord
   # The 26 weeks the cards chart, and a week before them to measure the first day against.
   HISTORY_WINDOW = 27.weeks
 
+  # Records further apart than this don't say what was gained on the later day: the
+  # repository was out of the sync in between.
+  MAX_GAP = 1.week
+
   # Recent [date, stars] pairs for many projects in one query, oldest first, keyed by project id.
   def self.histories(projects)
     where(project_id: projects.map(&:id), recorded_on: HISTORY_WINDOW.ago.to_date..)

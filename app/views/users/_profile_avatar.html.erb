@@ -6,6 +6,7 @@
     - size: size class for gem_avatar
     - text_size: text size for gem_avatar
 %>
-<div id="<%= wrapper_id %>">
+<div id="<%= wrapper_id %>" class="relative">
+  <%= render "users/profile_crown", user: user %>
   <%= render "shared/gem_avatar", user: user, size: size, text_size: text_size %>
 </div>

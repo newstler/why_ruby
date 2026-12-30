@@ -98,6 +98,8 @@ All domain logic that was previously in service objects now lives in model conce
 **User concerns** (`app/models/concerns/user/`):
 - `User::Geocodable` — geocodes free-text locations into structured data (city, country, coordinates) via Photon API, resolves timezone from coordinates
 - `User::GithubSyncable` — syncs GitHub profile data and repositories via GraphQL API on sign-in, supports batch fetching for bulk updates
+- `User::ProfileSorting` — sorts the projects and contributions on a profile; trending is offered, and is the default, only while something gained today
+- `User::Ranking` — the community front page's sorts, shown as award rows with the leader of each, and on profiles as the person's place in the lasting ones (today's trending leader wears a crown on their avatar instead)
 
 **Post concerns** (`app/models/concerns/post/`):
 - `Post::SvgSanitizable` — sanitizes SVG content to prevent XSS attacks in success story logos

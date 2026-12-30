@@ -4,7 +4,7 @@
 
 <turbo-frame id="community-content" data-turbo-action="advance">
 <% bounds_params = @bounds || {} %>
-<% filters = { sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **bounds_params } %>
+<% filters = { sort: @sort, location: @filter_location, company: @filter_company, **bounds_params } %>
 
 <%= render "users/community_nav" %>
 
@@ -19,7 +19,7 @@
 <% end %>
 
 <div class="space-y-8">
-  <%= render "community/header", count: @total_count, noun: t(".project_count", count: @total_count), sort_menu: "projects/sort_menu" %>
+  <%= render "community/header", count: @total_count, noun: t(".project_count", count: @total_count), awards: "projects/awards" %>
 
   <div class="!-mt-10 md:!-mt-6">
     <%= render "projects/section", projects: @projects, prefix: "",

@@ -51,9 +51,10 @@ module User::StarTrending
       nightly = StarSnapshot.joins(:project).merge(Project.visible)
         .where(projects: { user_id: trends.keys }, recorded_on: (first_day - 1.week)..)
         .select("projects.user_id AS user_id, recorded_on",
-          "star_snapshots.stars - LAG(star_snapshots.stars) OVER (PARTITION BY project_id ORDER BY recorded_on) AS gain")
+          "star_snapshots.stars - LAG(star_snapshots.stars) OVER (PARTITION BY project_id ORDER BY recorded_on) AS gain",
+          "julianday(recorded_on) - julianday(LAG(recorded_on) OVER (PARTITION BY project_id ORDER BY recorded_on)) AS gap")
 
-      StarSnapshot.from(nightly, :nightly).where("gain > 0 AND recorded_on >= ?", first_day)
+      StarSnapshot.from(nightly, :nightly).where("gain > 0 AND gap <= ? AND recorded_on >= ?", StarSnapshot::MAX_GAP.in_days, first_day)
         .group("user_id", "recorded_on").sum("gain")
         .each do |(user_id, date), gain|
           trend = trends.fetch(user_id)

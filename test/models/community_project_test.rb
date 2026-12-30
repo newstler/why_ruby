@@ -27,7 +27,7 @@ class CommunityProjectTest < ActiveSupport::TestCase
     project = CommunityProject.page.find { |p| p.name == "admin-tool" }
 
     assert_equal 1, CommunityProject.page.count { |p| p.name.casecmp?("admin-tool") }
-    assert_nil project.owner
+    assert_equal project.url.split("/")[-2], project.owner
     assert_equal [ users(:admin_user), @fan ].map(&:id).sort, project.members.map(&:id).sort
   end
 
@@ -73,11 +73,9 @@ class CommunityProjectTest < ActiveSupport::TestCase
     assert_equal 1000, project.stars
   end
 
-  test "sorts by stars, name, recency and today's gain, both ways" do
+  test "sorts by stars, recency and today's gain" do
     merge!(@fan, @popular, at: 1.minute.ago)
 
-    assert_equal %w[awesome-rails-gem admin-tool popular-gem], names(sort: "stars", dir: "asc")
-    assert_equal %w[admin-tool awesome-rails-gem popular-gem], names(sort: "az", dir: "asc")
     assert_equal %w[popular-gem admin-tool awesome-rails-gem], names(sort: "recent")
     assert_equal %w[admin-tool awesome-rails-gem popular-gem], names(sort: "trending")
   end
@@ -163,7 +161,6 @@ class CommunityProjectTest < ActiveSupport::TestCase
     merge!(@other, @popular, number: 2)
 
     assert_equal %w[popular-gem admin-tool awesome-rails-gem], names(sort: "contributors")
-    assert_equal %w[awesome-rails-gem admin-tool popular-gem], names(sort: "contributors", dir: "asc")
   end
 
   test "counts everyone on a project, also when only some are asked for" do

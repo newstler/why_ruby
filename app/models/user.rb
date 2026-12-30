@@ -8,6 +8,8 @@ class User < ApplicationRecord
   include User::Contributing
   include User::StarTrending
   include User::ContributionSyncable
+  include User::ProfileSorting
+  include User::Ranking
 
   # Associations
   has_many :posts, dependent: :destroy

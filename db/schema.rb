@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_30_200000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_210000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -118,6 +118,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_200000) do
     t.string "name_with_owner", null: false
     t.datetime "refreshed_at"
     t.integer "stars", default: 0, null: false
+    t.integer "trending_days_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["github_id"], name: "index_contributed_repositories_on_github_id", unique: true
   end
@@ -308,6 +309,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_200000) do
     t.integer "size", default: 0, null: false
     t.integer "stars", default: 0, null: false
     t.json "topics", default: []
+    t.integer "trending_days_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "user_id", null: false
     t.index ["archived"], name: "index_projects_on_archived"

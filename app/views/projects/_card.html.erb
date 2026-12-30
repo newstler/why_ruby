@@ -3,12 +3,9 @@
   Locals:
     - project: a CommunityProject
 %>
-<% title = project.name %>
-<% if project.owner %>
-  <%# Two blocks, so the line breaks after the slash before it breaks inside a word. %>
-  <% title = safe_join([ tag.span("#{project.owner}/", class: "inline-block max-w-full font-normal text-gray-500"),
-       tag.span(project.name, class: "inline-block max-w-full") ]) %>
-<% end %>
+<%# Two blocks, so the line breaks after the slash before it breaks inside a word. %>
+<% title = safe_join([ tag.span("#{project.owner}/", class: "inline-block max-w-full font-normal text-gray-500"),
+     tag.span(project.name, class: "inline-block max-w-full") ]) %>
 
 <%= render layout: "users/repository_card", locals: {
       url: project.url,

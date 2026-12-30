@@ -23,10 +23,14 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Shipper Rising Contributor Owner], ranked_names
   end
 
-  test "users can be sorted by all-time contributions" do
+  test "most contributions counts merged pull requests" do
+    { "Owner" => 1, "Contributor" => 3, "Rising" => 0, "Shipper" => 7 }.each do |name, count|
+      User.where(name:).update_all(contributed_prs_count: count)
+    end
+
     get users_path(sort: "contributions")
 
-    assert_equal %w[Contributor Shipper Owner Rising], ranked_names
+    assert_equal %w[Shipper Contributor Owner Rising], ranked_names
   end
 
   test "users can be sorted by today's contributions" do
@@ -56,10 +60,10 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_select "#users-grid-mobile", /1 contributed project\b/
   end
 
-  test "top contributors are ranked by personal and contributed stars together" do
+  test "top contributors are ranked by the stars earned through pull requests" do
     get users_path(sort: "top")
 
-    assert_equal %w[Contributor Owner Shipper Rising], ranked_names
+    assert_equal %w[Contributor Shipper Owner Rising], ranked_names
   end
 
   test "top creators are ranked by the stars on their own projects alone" do
@@ -80,14 +84,6 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     get users_path(sort: "projects")
 
     assert_equal %w[Owner Rising Shipper Contributor], ranked_names
-  end
-
-  test "posts, comments and top stars are no longer offered" do
-    get users_path
-
-    labels = css_select("[data-dropdown-target='menu'] a").map { _1.text.strip }
-    assert_empty labels & [ "Top posts", "Top comments", "Top stars" ]
-    assert_includes labels, "Most projects"
   end
 
   test "a profile lists contributed repositories with their points" do

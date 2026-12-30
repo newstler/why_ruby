@@ -2,48 +2,70 @@
 # view lists it. Not a table: personal projects and contributed repositories are combined,
 # one row per GitHub address.
 #
-# +owner+ is nil when the repository is a member's own project.
-CommunityProject = Data.define(:key, :name, :owner, :url, :description, :stars, :history, :members) do
+# +owner+ and +name+ are the two halves of that address.
+CommunityProject = Data.define(:key, :name, :owner, :url, :description, :stars, :history, :members, :active_at, :trending_days) do
   # Stars gained between the last two records, as on profile cards.
   def gained
-    return 0 if history.to_a.size < 2
+    (since, before), (date, after) = history.to_a.last(2)
+    return 0 unless date && date - StarSnapshot::MAX_GAP <= since
 
-    [ history[-1].last - history[-2].last, 0 ].max
+    [ after - before, 0 ].max
+  end
+
+  # What the sort goes by: a number, or for recent activity the day of it.
+  def ranking_value(sort)
+    case sort
+    when "trending" then gained
+    when "most_trending" then trending_days
+    when "stars" then stars
+    when "contributors" then members.size
+    when "recent" then active_at&.to_date
+    end
   end
 end
 
 class CommunityProject
-  # In menu order, the first one being the default.
-  SORTS = %w[trending stars contributors recent az].freeze
+  include CommunityProject::Trending
+
+  # In the order of the award rows, the first one being the default.
+  SORTS = %w[trending most_trending stars contributors recent].freeze
   PER_PAGE = 20
   # Far beyond the last page, and still a number the database takes.
   LAST_POSSIBLE_PAGE = 1_000_000
 
   ORDERS = {
-    "stars" => [ "stars %s", "name COLLATE NOCASE" ],
-    "trending" => [ "gain %s", "stars %s", "name COLLATE NOCASE" ],
-    "contributors" => [ "people %s", "stars %s", "name COLLATE NOCASE" ],
-    "recent" => [ "active_at %s", "stars %s" ],
-    "az" => [ "name COLLATE NOCASE %s" ]
+    "most_trending" => [ "days DESC", "stars DESC", "name COLLATE NOCASE" ],
+    "stars" => [ "stars DESC", "name COLLATE NOCASE" ],
+    "trending" => [ "gain DESC", "stars DESC", "name COLLATE NOCASE" ],
+    "contributors" => [ "people DESC", "stars DESC", "name COLLATE NOCASE" ],
+    "recent" => [ "active_at DESC", "stars DESC" ]
   }.freeze
 
   class << self
     # A page of the projects that +people+ own or contribute to, without those in +except+
     # (keys). Each lists all its visible members, not only the ones asked for: the owner of a
     # member's project first, then by merged pull requests.
-    def page(people: User.visible, except: [], sort: SORTS.first, dir: "desc", page: 1, per: PER_PAGE)
+    def page(people: User.visible, except: [], sort: SORTS.first, page: 1, per: PER_PAGE)
       sort = SORTS.first unless SORTS.include?(sort)
       number = page.to_s.to_i.clamp(1, LAST_POSSIBLE_PAGE)
       grouped = grouped_sql(people, except:)
-      listing = case sort
-      when "trending" then with_gains(grouped)
-      when "contributors" then with_people(grouped)
-      else "SELECT * FROM (#{grouped})"
-      end
-      keys = select_values("#{listing} ORDER BY #{order_sql(sort, dir)} LIMIT #{per.to_i} OFFSET #{(number - 1) * per.to_i}")
+      keys = ranked_keys(grouped, sort, limit: per, offset: (number - 1) * per.to_i)
       total_count = select_values("SELECT COUNT(*) FROM (#{grouped})").first
 
       Kaminari.paginate_array(load(keys), total_count:).page(number).per(per)
+    end
+
+    # Who leads each sort among the projects of +people+; nil where none has anything to show.
+    def leaders(people: User.visible)
+      grouped = grouped_sql(people, except: nil)
+      keys = SORTS.to_h { |sort| [ sort, ranked_keys(grouped, sort, limit: 1).first ] }
+      projects = load(keys.values.compact.uniq).index_by(&:key)
+
+      keys.to_h do |sort, key|
+        leader = projects[key]
+        value = leader&.ranking_value(sort)
+        [ sort, (leader if value && value != 0) ]
+      end
     end
 
     # Keys of every project +people+ own or contribute to.
@@ -60,16 +82,22 @@ class CommunityProject
 
     def select_values(sql) = ApplicationRecord.connection.select_values(sql)
 
-    def order_sql(sort, dir)
-      direction = dir == "asc" ? "ASC" : "DESC"
+    def ranked_keys(grouped, sort, limit:, offset: 0)
+      listing = case sort
+      when "trending" then with_gains(grouped)
+      when "contributors" then with_people(grouped)
+      else "SELECT * FROM (#{grouped})"
+      end
 
-      [ *ORDERS.fetch(sort).map { |column| format(column, direction) }, "key" ].join(", ")
+      select_values("#{listing} ORDER BY #{order_sql(sort)} LIMIT #{limit.to_i} OFFSET #{offset.to_i}")
     end
+
+    def order_sql(sort) = [ *ORDERS.fetch(sort), "key" ].join(", ")
 
     def grouped_sql(people, except:)
       having = ApplicationRecord.sanitize_sql([ "HAVING key NOT IN (?)", except.to_a ]) if except.present?
 
-      "SELECT key, MAX(stars) AS stars, MAX(name) AS name, MAX(active_at) AS active_at, " \
+      "SELECT key, MAX(stars) AS stars, MAX(name) AS name, MAX(active_at) AS active_at, MAX(days) AS days, " \
         "MAX(project_id) AS project_id, MAX(repository_id) AS repository_id " \
         "FROM (#{entries_sql(people)}) GROUP BY key #{having}"
     end
@@ -85,7 +113,8 @@ class CommunityProject
       Project.visible.where(user_id: ids).select(
         "LOWER(projects.github_url) AS key", "projects.user_id AS user_id",
         "projects.id AS project_id", "NULL AS repository_id", "projects.stars AS stars",
-        "projects.name AS name", "projects.pushed_at AS active_at", "0 AS merged"
+        "projects.name AS name", "projects.pushed_at AS active_at", "0 AS merged",
+        "projects.trending_days_count AS days"
       )
     end
 
@@ -108,7 +137,8 @@ class CommunityProject
           "#{key} AS key", "merged_pull_requests.user_id AS user_id",
           "NULL AS project_id", "contributed_repositories.id AS repository_id",
           "contributed_repositories.stars AS stars", "SUBSTR(#{name}, INSTR(#{name}, '/') + 1) AS name",
-          "MAX(merged_pull_requests.merged_at) AS active_at", "COUNT(*) AS merged"
+          "MAX(merged_pull_requests.merged_at) AS active_at", "COUNT(*) AS merged",
+          "contributed_repositories.trending_days_count AS days"
         )
     end
 
@@ -143,7 +173,7 @@ class CommunityProject
     def load(keys)
       return [] if keys.empty?
 
-      sql = ApplicationRecord.sanitize_sql([ "SELECT key, user_id, project_id, repository_id, stars, merged " \
+      sql = ApplicationRecord.sanitize_sql([ "SELECT key, user_id, project_id, repository_id, stars, merged, active_at, days " \
         "FROM (#{entries_sql(User.visible)}) WHERE key IN (?)", keys ])
       entries = ApplicationRecord.connection.select_all(sql).to_a.group_by { |row| row["key"] }
 
@@ -162,7 +192,10 @@ class CommunityProject
         source = project || repositories.fetch(rows.first["repository_id"])
 
         # The larger of the two counts when both sources have it, as the sort uses.
-        build(key, source, members, histories[source.id], rows.map { |row| row["stars"] }.max)
+        active_at = rows.filter_map { |row| row["active_at"] }.max
+
+        build(key, source, members, histories[source.id], rows.map { |row| row["stars"] }.max,
+          active_at && Time.zone.parse(active_at.to_s), rows.map { |row| row["days"] }.max)
       end
     end
 
@@ -178,15 +211,11 @@ class CommunityProject
 
     def ids_in(entries, column) = entries.values.flatten.filter_map { |row| row[column] }.uniq
 
-    def build(key, source, members, history, stars)
-      if source.is_a?(Project)
-        new(key:, name: source.name, owner: nil, url: source.github_url, description: source.description,
-          stars:, history:, members:)
-      else
-        owner, name = source.name_with_owner.split("/", 2)
-        new(key:, name:, owner:, url: source.url, description: source.description,
-          stars:, history:, members:)
-      end
+    def build(key, source, members, history, stars, active_at, trending_days)
+      url = source.is_a?(Project) ? source.github_url : source.url
+      owner, name = url.split("/").last(2)
+
+      new(key:, name:, owner:, url:, description: source.description, stars:, history:, members:, active_at:, trending_days:)
     end
   end
 end
