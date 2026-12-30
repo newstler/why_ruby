@@ -95,12 +95,15 @@ class CommunityProject
 
     def order_sql(sort) = [ *ORDERS.fetch(sort), "key" ].join(", ")
 
+    # The projects +people+ have a part in, one row per address. Who was asked for chooses the
+    # rows; what they are sorted by comes from every visible member, as on the cards.
     def grouped_sql(people, except:)
+      asked = "WHERE key IN (SELECT key FROM (#{entries_sql(people)}))" unless people.to_sql == User.visible.to_sql
       having = ApplicationRecord.sanitize_sql([ "HAVING key NOT IN (?)", except.to_a ]) if except.present?
 
       "SELECT key, MAX(stars) AS stars, MAX(name) AS name, MAX(active_at) AS active_at, MAX(days) AS days, " \
         "MAX(project_id) AS project_id, MAX(repository_id) AS repository_id " \
-        "FROM (#{entries_sql(people)}) GROUP BY key #{having}"
+        "FROM (#{entries_sql(User.visible)}) #{asked} GROUP BY key #{having}"
     end
 
     # One row per person and repository: their own projects, then what they contributed to.

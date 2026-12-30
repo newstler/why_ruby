@@ -214,4 +214,18 @@ class CommunityProjectTest < ActiveSupport::TestCase
     assert_equal [ [ "admin-tool", 20 ], [ "awesome-rails-gem", 0 ] ], trending
   end
 
+  test "a filter chooses which projects are listed, not what they are sorted by" do
+    StarSnapshot.delete_all
+    @popular.star_snapshots.delete_all
+    theirs = users(:admin_user)
+    theirs.projects.create!(github_url: @popular.url, name: "popular-gem", stars: 1000, pushed_at: 1.hour.ago)
+    merge!(@other, @popular, at: 30.days.ago)
+    merge!(@other, contributed_repositories(:small_gem), at: 2.days.ago)
+    snapshots!(theirs.projects.find_by!(name: "popular-gem"), [ 1, 990 ], [ 0, 1000 ])
+    people = User.where(id: @other.id)
+
+    assert_equal [ [ "popular-gem", 10 ], [ "small-gem", 0 ] ], CommunityProject.page(people:, sort: "trending").map { [ _1.name, _1.gained ] }
+    assert_equal %w[popular-gem small-gem], names(people:, sort: "recent")
+  end
+
 end
