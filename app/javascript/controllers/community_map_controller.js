@@ -184,7 +184,7 @@ export default class extends Controller {
         filtered = filtered.filter(u => u.normalized_location === location || (u.normalized_location && u.normalized_location.endsWith(`, ${location}`)))
       }
     }
-    if (openToWork === "1") {
+    if (openToWork === "1" && this.viewValue !== "projects") {
       filtered = filtered.filter(u => u.open_to_work)
     }
     return filtered
