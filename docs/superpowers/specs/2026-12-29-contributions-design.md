@@ -31,13 +31,14 @@ People see one number: stars. It is the stars on their own projects plus their c
 | Rating | Sorted by | Tie-break |
 |---|---|---|
 | Default | stars gained today + contribution points today | total stars |
-| Most stars | total stars | |
+| Top contributors (second in the menu) | total stars | |
+| Top projects | own projects plus contributed projects | |
 | Contributions, all time | all-time points | personal stars **(my call)** |
 | Contributions, today | points today | all-time points **(my call)** |
 
 - "Points today" uses PRs merged in the 24 hours before the nightly update, with the same formula.
 - A user's totals are rounded to whole stars when stored.
-- The default replaces the current "Trending today" default. Other existing sorts stay. **(my call)**
+- The default replaces the current "Trending today" default. The posts, comments and stars sorts are removed; stars duplicated Top contributors.
 - The user card shows "N Contributions" next to "N Projects": merged PRs in the repositories that count.
 
 ## Profile page

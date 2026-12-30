@@ -56,10 +56,28 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_select "#users-grid-mobile", /1\s+Contribution\b/
   end
 
-  test "sorting by stars counts contributed stars" do
-    get users_path(sort: "stars")
+  test "top contributors are ranked by personal and contributed stars together" do
+    get users_path(sort: "top")
 
     assert_equal %w[Contributor Owner Shipper Rising], ranked_names
+  end
+
+  test "top projects counts own and contributed projects together" do
+    { "Owner" => [ 5, 0 ], "Contributor" => [ 0, 8 ], "Rising" => [ 3, 3 ], "Shipper" => [ 1, 1 ] }.each do |name, (own, theirs)|
+      User.where(name:).update_all(github_repos_count: own, contributed_repos_count: theirs)
+    end
+
+    get users_path(sort: "projects")
+
+    assert_equal %w[Contributor Rising Owner Shipper], ranked_names
+  end
+
+  test "posts, comments and top stars are no longer offered" do
+    get users_path
+
+    labels = css_select("[data-dropdown-target='menu'] a").map { _1.text.strip }
+    assert_empty labels & [ "Top posts", "Top comments", "Top stars" ]
+    assert_includes labels, "Top projects"
   end
 
   test "a profile lists contributed repositories with their points" do

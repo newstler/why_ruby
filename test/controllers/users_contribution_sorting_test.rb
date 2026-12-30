@@ -60,6 +60,13 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     assert_select "[data-tabs-name='contributions'] a[href*='contribution_dir=desc']", "Z-A"
   end
 
+  test "the sorts are named after what they order" do
+    get user_path(@user)
+
+    labels = css_select("[data-tabs-name='contributions'] [data-dropdown-target='menu'] a").map { _1.text.strip }
+    assert_equal [ "Fewest Stars Earned", "Recently Active", "Most PRs", "Top Projects", "A-Z" ], labels
+  end
+
   test "the community menu lists top contributors right after trending" do
     get users_path
 

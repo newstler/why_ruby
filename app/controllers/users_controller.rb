@@ -189,13 +189,9 @@ class UsersController < ApplicationController
     when "old"
       scope.order(created_at: direction)
     when "projects"
-      scope.order(github_repos_count: direction)
-    when "posts"
-      scope.order(published_posts_count: direction)
-    when "comments"
-      scope.order(published_comments_count: direction)
-    when "stars"
-      scope.order(total_stars_order(direction))
+      # Their own projects and the ones they contributed to.
+      sql_direction = direction == :asc ? "ASC" : "DESC"
+      scope.order(Arel.sql("COALESCE(github_repos_count, 0) + contributed_repos_count #{sql_direction}"))
     when "az"
       scope.order(Arel.sql("COALESCE(name, username) #{direction == :asc ? 'ASC' : 'DESC'}"))
     else
