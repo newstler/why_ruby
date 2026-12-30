@@ -228,4 +228,12 @@ class CommunityProjectTest < ActiveSupport::TestCase
     assert_equal %w[popular-gem small-gem], names(people:, sort: "recent")
   end
 
+  test "the trending sort reads only recent snapshots, not the whole history" do
+    sql = CommunityProject.send(:gains_sql, StarSnapshot, :project_id)
+
+    plan = ApplicationRecord.connection.select_all("EXPLAIN QUERY PLAN #{sql}").map { _1["detail"] }.join("\n")
+
+    assert_match "index_star_snapshots_on_recorded_on", plan
+  end
+
 end

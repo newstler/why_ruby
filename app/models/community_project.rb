@@ -165,11 +165,14 @@ class CommunityProject
 
     # What each record gained, by the rule of +gained+: between its last two snapshots, no
     # further apart than MAX_GAP, the later one no older than yesterday's. Never below zero.
+    # The "+" keeps SQLite from walking the whole (record, day) index to partition: it finds the
+    # recent days by their own index instead, a fraction of the rows.
     def gains_sql(snapshots, column)
       gap = StarSnapshot::MAX_GAP
+      partition = snapshots == StarSnapshot ? "+#{column}" : column
       ranked = snapshots.where(recorded_on: (Date.yesterday - gap)..).select(
         "#{column} AS id", "stars", "recorded_on",
-        "ROW_NUMBER() OVER (PARTITION BY #{column} ORDER BY recorded_on DESC) AS position"
+        "ROW_NUMBER() OVER (PARTITION BY #{partition} ORDER BY recorded_on DESC) AS position"
       )
       latest = "MAX(recorded_on) FILTER (WHERE position = 1)"
       previous = "MAX(recorded_on) FILTER (WHERE position = 2)"
