@@ -126,7 +126,9 @@ class UsersController < ApplicationController
     @project_dir = params[:project_dir] == "asc" ? "asc" : "desc"
     @ruby_repos = sort_projects(@ruby_repos)
 
-    @contributions = @user.contributions
+    @contribution_sort = params[:contribution_sort].presence || "stars"
+    @contribution_dir = params[:contribution_dir] == "asc" ? "asc" : "desc"
+    @contributions = sort_contributions(@user.contributions)
   end
 
   private
@@ -149,6 +151,25 @@ class UsersController < ApplicationController
     else
       ascending ? sorted.reverse : sorted
     end
+  end
+
+  # Contributions arrive with the most earned stars first.
+  def sort_contributions(contributions)
+    sorted = case @contribution_sort
+    when "recent"
+      contributions.sort_by { |c| -c.last_merged_at.to_f }
+    when "prs"
+      contributions.sort_by { |c| -c.merged_count }
+    when "repo_stars"
+      contributions.sort_by { |c| -c.repository.stars }
+    when "az"
+      contributions.sort_by { |c| c.repository.name_with_owner.downcase }
+    else
+      contributions
+    end
+    # az reads ascending, the others descending
+    natural_dir = @contribution_sort == "az" ? "asc" : "desc"
+    @contribution_dir == natural_dir ? sorted : sorted.reverse
   end
 
   def apply_sorting(scope)

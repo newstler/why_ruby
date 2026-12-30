@@ -410,6 +410,27 @@ en:
       no_ruby_projects: No Ruby projects found on GitHub.
       view_all_repositories: View all Ruby repositories on GitHub →
       view_github_profile: View GitHub profile →
+    sort_menu:
+      contributions:
+        az: A-Z
+        az_reverse: Z-A
+        prs: Most PRs
+        prs_reverse: Fewest PRs
+        recent: Recently Active
+        recent_reverse: Least Recent
+        repo_stars: Popular Repos
+        repo_stars_reverse: Smallest Repos
+        stars: Top Stars
+        stars_reverse: Fewest Stars
+      projects:
+        az: A-Z
+        az_reverse: Z-A
+        fresh: Recently Active
+        fresh_reverse: Least Recent
+        stars: Top Stars
+        stars_reverse: Fewest Stars
+        trending: Trending today
+        trending_reverse: Least Trending
     user_tile:
       contributions:
         one: Contribution

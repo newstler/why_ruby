@@ -4,7 +4,7 @@ module User::Contributing
 
   TODAY_WINDOW = 24.hours
 
-  Contribution = Data.define(:repository, :merged_count, :points)
+  Contribution = Data.define(:repository, :merged_count, :points, :last_merged_at)
 
   included do
     has_many :merged_pull_requests, dependent: :delete_all
@@ -47,15 +47,17 @@ module User::Contributing
   private
 
   def contributions_from(pull_requests)
-    counts = pull_requests.group(:contributed_repository_id).count
+    by_repository = pull_requests.group(:contributed_repository_id)
+    counts = by_repository.count
+    latest = by_repository.maximum(:merged_at)
 
     ContributedRepository.countable.where(id: counts.keys)
       .reject { |repository| repository.owner_login.casecmp?(username.to_s) }
-      .map { |repository| contribution_for(repository, counts.fetch(repository.id)) }
+      .map { |repository| contribution_for(repository, counts.fetch(repository.id), latest.fetch(repository.id)) }
       .sort_by { |contribution| [ -contribution.points, contribution.repository.name_with_owner ] }
   end
 
-  def contribution_for(repository, count)
-    Contribution.new(repository:, merged_count: count, points: repository.points_for(count))
+  def contribution_for(repository, count, last_merged_at)
+    Contribution.new(repository:, merged_count: count, points: repository.points_for(count), last_merged_at:)
   end
 end
