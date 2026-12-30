@@ -22,7 +22,10 @@ class User < ApplicationRecord
   has_many :visible_projects, -> { visible.by_pushed_at }, class_name: "Project"
   has_many :hidden_projects, -> { hidden.active.by_pushed_at }, class_name: "Project"
   has_many :chats, dependent: :destroy
+  has_many :articles, dependent: :destroy
   has_many :memberships, dependent: :destroy
+  has_many :sent_invitations, class_name: "Membership", foreign_key: :invited_by_id,
+    inverse_of: :invited_by, dependent: :nullify
   has_many :teams, through: :memberships
   has_one :personal_team, class_name: "Team", foreign_key: :personal_owner_id,
     inverse_of: :personal_owner, dependent: :nullify
