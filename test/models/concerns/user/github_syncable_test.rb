@@ -209,6 +209,17 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     assert_equal [ "live" ], @user.projects.active.where(name: %w[live old ancient rails-ui]).pluck(:name)
   end
 
+  test "batch_sync_github_data! reports network failures instead of raising" do
+    [ Errno::ETIMEDOUT, Errno::ENETUNREACH, Errno::EHOSTUNREACH, Net::HTTPBadResponse ].each do |error|
+      stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT).to_raise(error)
+
+      result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+      assert_equal 1, result[:failed], error.name
+      assert_match error.name, result[:errors].first
+    end
+  end
+
   private
 
   def profile

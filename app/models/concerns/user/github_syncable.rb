@@ -15,9 +15,8 @@ module User::GithubSyncable
     EOFError,
     IOError,
     SocketError,
-    Errno::ECONNRESET,
-    Errno::ECONNREFUSED,
-    Errno::EPIPE,
+    SystemCallError,
+    Net::HTTPBadResponse,
     OpenSSL::SSL::SSLError
   ].freeze
 

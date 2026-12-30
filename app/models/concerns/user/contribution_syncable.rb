@@ -226,7 +226,7 @@ module User::ContributionSyncable
       raise Blocked, refusal.to_s if refusal
 
       count_request_failures(response)
-    rescue JSON::ParserError, SystemCallError, Net::HTTPBadResponse => e
+    rescue JSON::ParserError => e
       count_request_failures({ errors: [ "Invalid response from GitHub: #{e.message}" ] })
     end
 
