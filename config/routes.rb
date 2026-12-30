@@ -128,6 +128,7 @@ Rails.application.routes.draw do
     resource :newsletter, only: [ :update ]
     resource :email, only: [ :update ]
     resource :repository_hide, only: [ :create, :destroy ]
+    resource :contribution_hide, only: [ :create, :destroy ]
   end
 
   # Confirmation of an email address typed in profile settings

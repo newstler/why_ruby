@@ -348,7 +348,10 @@ en:
       gained: Stars gained since yesterday
   users:
     contribution_tile:
+      earned: Earned
+      hide: Hide contribution
       merged: "%{mine} of %{total} merged PRs"
+      show_again: Show contribution
     email_field:
       hint: We send the news here
       invalid: That doesn't look like an email address
@@ -392,15 +395,20 @@ en:
       sort_label: Sort
       title: Community
     repository_tile:
-      forks:
-        one: 1 fork
-        other: "%{count} forks"
-        zero: No forks
-      last_commit: Last commit %{time_ago} ago
+      heatmap:
+        one: 1 star gained in the last %{weeks} weeks
+        other: "%{count} stars gained in the last %{weeks} weeks"
+      heatmap_day:
+        one: "+1 star on %{date}"
+        other: "+%{stars} stars on %{date}"
+      heatmap_none: No new stars on %{date}
+      heatmap_untracked: "%{date}: not tracked yet"
+      hide: Hide repository
       no_description: No description provided
-      size: "%{size}"
+      show_again: Show repository
     show:
       contributions_tab: Contributions
+      hidden: Hidden
       no_ruby_projects: No Ruby projects found on GitHub.
       view_all_repositories: View all Ruby repositories on GitHub →
       view_github_profile: View GitHub profile →

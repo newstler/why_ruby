@@ -19,11 +19,12 @@ class UserSettings::RepositoryHidesController < ApplicationController
     current_user.reload
     @ruby_repos = current_user.visible_ruby_repositories
     @hidden_repos = current_user.hidden_ruby_repositories
+    @star_histories = StarSnapshot.histories(@ruby_repos + @hidden_repos)
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          turbo_stream.replace("projects_panel", partial: "users/projects_panel", locals: { ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, user: current_user }),
+          turbo_stream.replace("projects_panel", partial: "users/projects_panel", locals: { ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, star_histories: @star_histories, user: current_user }),
           turbo_stream.update("projects_count", html: @ruby_repos.size.to_s),
           turbo_stream.replace("profile_stars", partial: "users/profile_stars", locals: { user: current_user })
         ]

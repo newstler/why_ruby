@@ -2,24 +2,38 @@
   One contributed repository.
   Locals:
     - contribution: a User::Contributing::Contribution
+    - user: whose profile this is
+    - hidden: whether this is in the hidden section
 %>
 <% repository = contribution.repository %>
-<%= link_to safe_external_url(repository.url), target: "_blank", rel: "noopener",
-    class: "group block bg-white shadow-md rounded-lg p-6 hover:shadow-2xl hover:scale-[1.02] transform transition-all duration-300 ease-out" do %>
-  <div class="flex items-start justify-between gap-2 mb-2">
-    <h3 class="text-xl font-semibold text-gray-900 group-hover:text-red-600 transition-colors min-w-0 break-words"><%= repository.name_with_owner %></h3>
-    <%= render "shared/star_rating", count: repository.stars %>
+<% owner, name = repository.name_with_owner.split("/", 2) %>
+<% action = if user_signed_in? && current_user == user
+     render "users/hide_button", url: user_settings_contribution_hide_path, params: { repository_id: repository.id },
+       hidden: hidden, title: hidden ? t("users.contribution_tile.show_again") : t("users.contribution_tile.hide")
+   end %>
+
+<%= render layout: "users/repository_card", locals: {
+      url: repository.url,
+      # Two blocks, so the line breaks after the slash before it breaks inside a word.
+      title: safe_join([ tag.span("#{owner}/", class: "inline-block max-w-full font-normal text-gray-500"),
+        tag.span(name, class: "inline-block max-w-full") ]),
+      stars: repository.stars,
+      description: repository.description,
+      hidden: hidden,
+      action: action
+    } do %>
+  <div class="h-2 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
+    <div data-share-bar class="h-full min-w-1 rounded-full bg-red-600" style="width: <%= merged_share(contribution.merged_count, repository.merged_prs_count) %>%"></div>
   </div>
 
-  <% if repository.description.present? %>
-    <p class="text-gray-600 mb-4 break-words"><%= repository.description %></p>
-  <% end %>
-
-  <div class="flex items-center justify-between gap-2 text-xs text-gray-500">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
     <span class="flex items-center gap-1">
       <%= inline_svg_tag "pull-request.svg", class: "w-3.5 h-3.5 flex-shrink-0" %>
-      <%= t("users.contribution_tile.merged", mine: contribution.merged_count, total: repository.merged_prs_count) %>
+      <%= t("users.contribution_tile.merged", mine: number_with_delimiter(contribution.merged_count), total: number_with_delimiter(repository.merged_prs_count)) %>
     </span>
-    <%= render "shared/star_rating", count: contribution.points.round, gained: contribution.gained, muted: true %>
+    <span class="flex items-center gap-1.5 ml-auto text-gray-400">
+      <%= t("users.contribution_tile.earned") %>
+      <%= render "shared/star_rating", count: number_with_delimiter(contribution.points.round), gained: contribution.gained, muted: true %>
+    </span>
   </div>
 <% end %>

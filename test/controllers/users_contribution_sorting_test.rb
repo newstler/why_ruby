@@ -29,7 +29,7 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     test "contributions sorted by #{params || 'default'}" do
       get user_path(@user, params)
 
-      assert_equal expected, css_select("#contributions_panel h3").map { _1.text.strip.delete_prefix("org/") }
+      assert_equal expected, css_select("#contributions_panel [data-single-column] h3").map { _1.text.strip.delete_prefix("org/") }
     end
   end
 
@@ -37,7 +37,7 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
     get user_path(@user)
 
     # Only org/alpha has a pull request merged within the last day, worth 10 stars
-    assert_select "#contributions_panel [title='Stars gained since yesterday']", text: "+10", count: 1
+    assert_select "#contributions_panel [data-single-column] [title='Stars gained since yesterday']", text: "+10", count: 1
   end
 
   test "tiles show no gain once nothing was gained at the last scoring" do
@@ -45,7 +45,7 @@ class UsersContributionSortingTest < ActionDispatch::IntegrationTest
 
     get user_path(@user)
 
-    assert_select "#contributions_panel [title='Stars gained since yesterday']", false
+    assert_select "#contributions_panel [data-single-column] [title='Stars gained since yesterday']", false
   end
 
   test "sorting contributions keeps the Contributions tab open" do

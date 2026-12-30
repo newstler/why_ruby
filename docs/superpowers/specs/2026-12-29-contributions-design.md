@@ -45,6 +45,10 @@ People see one number: stars. It is the stars on their own projects plus their c
 
 A **Contributions** tab next to Projects, with a count of repositories. It lists every counted repository, ordered by points: name (linked to GitHub), description, repository stars, a PR icon with "N of M merged PRs", and the user's share as a greyed-out star with a whole number. The profile header shows total stars. Users with no counted repositories see no tab. All text goes through i18n.
 
+## Hiding (added 2026-12-30)
+
+The profile owner can hide a contributed repository, as they can hide a project. It leaves the public profile and no longer counts toward stars, merged PRs or repositories, and stays hidden through nightly updates.
+
 ## History for charts
 
 One row per user per day, alongside the existing `star_snapshots`: date, personal stars, contribution points, points that day (kept apart here so charts can split them), merged PRs, contributed repositories. **(my call: a per-user table; `star_snapshots` is the only history table today and it is per project)**
@@ -83,4 +87,4 @@ For the score: line counts (by share of repository lines, or by PR size) were tr
 
 ## Not in scope
 
-Charts, hiding individual contributions, line counts, non-Ruby repositories, anti-spam rules.
+Charts, line counts, non-Ruby repositories, anti-spam rules.

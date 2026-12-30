@@ -9,6 +9,7 @@ module User::Contributing
   included do
     has_many :merged_pull_requests, dependent: :delete_all
     has_many :contribution_snapshots, dependent: :delete_all
+    has_many :hidden_contributions, dependent: :delete_all
   end
 
   # Stars as shown to people: their own projects' plus their share of the ones they contributed to.
@@ -17,14 +18,26 @@ module User::Contributing
   def total_stars_gained = stars_gained.to_i + contribution_score_today
 
   # Counted repositories, highest points first, each with what it gained at the last scoring.
-  def contributions
+  # With +hidden+, the ones the person has hidden instead.
+  def contributions(hidden: false)
     gains = gains_by_repository
-    contributions_from(merged_pull_requests).map { |c| c.with(gained: gains.fetch(c.repository.id, 0)) }
+    pull_requests = hidden ? hidden_pull_requests : shown_pull_requests
+    contributions_from(pull_requests).map { |c| c.with(gained: gains.fetch(c.repository.id, 0)) }
+  end
+
+  def hide_contribution!(repository)
+    hidden_contributions.find_or_create_by!(contributed_repository: repository)
+    rescore_contributions!
+  end
+
+  def unhide_contribution!(repository)
+    hidden_contributions.where(contributed_repository: repository).delete_all
+    rescore_contributions!
   end
 
   def recalculate_contributions!(now: Time.current)
-    all = contributions_from(merged_pull_requests)
-    today = contributions_from(merged_today(now))
+    all = contributions_from(shown_pull_requests)
+    today = contributions_from(merged_today(shown_pull_requests, now))
 
     update_columns(
       contribution_score: all.sum(&:points).round,
@@ -47,13 +60,24 @@ module User::Contributing
 
   private
 
-  def merged_today(now) = merged_pull_requests.where(merged_at: (now - TODAY_WINDOW)..)
+  def shown_pull_requests
+    merged_pull_requests.where.not(contributed_repository_id: hidden_contributions.select(:contributed_repository_id))
+  end
+
+  def hidden_pull_requests
+    merged_pull_requests.where(contributed_repository_id: hidden_contributions.select(:contributed_repository_id))
+  end
+
+  def merged_today(pull_requests, now) = pull_requests.where(merged_at: (now - TODAY_WINDOW)..)
+
+  # As of the last sync, so that hiding something doesn't move the "today" window.
+  def rescore_contributions! = recalculate_contributions!(now: contributions_synced_at || Time.current)
 
   # Counted from the last sync, not from this moment, so the tiles agree with the stored total.
   def gains_by_repository
     return {} unless contribution_score_today.positive?
 
-    contributions_from(merged_today(contributions_synced_at || Time.current))
+    contributions_from(merged_today(merged_pull_requests, contributions_synced_at || Time.current))
       .to_h { |c| [ c.repository.id, c.points.round ] }
   end
 

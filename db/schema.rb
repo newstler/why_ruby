@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_150000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -144,6 +144,15 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
     t.index ["slug", "sluggable_type", "scope"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type_and_scope", unique: true
     t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
     t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
+  end
+
+  create_table "hidden_contributions", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["contributed_repository_id"], name: "index_hidden_contributions_on_contributed_repository_id"
+    t.index ["user_id", "contributed_repository_id"], name: "idx_on_user_id_contributed_repository_id_2e437d148a", unique: true
   end
 
   create_table "languages", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
@@ -676,6 +685,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
   add_foreign_key "comments", "posts"
   add_foreign_key "comments", "users"
   add_foreign_key "contribution_snapshots", "users"
+  add_foreign_key "hidden_contributions", "contributed_repositories"
+  add_foreign_key "hidden_contributions", "users"
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"

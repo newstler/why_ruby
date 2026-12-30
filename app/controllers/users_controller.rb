@@ -125,10 +125,13 @@ class UsersController < ApplicationController
     @project_sort = params[:project_sort].presence || "fresh"
     @project_dir = params[:project_dir] == "asc" ? "asc" : "desc"
     @ruby_repos = sort_projects(@ruby_repos)
+    @star_histories = StarSnapshot.histories(@ruby_repos + @hidden_repos)
 
     @contribution_sort = params[:contribution_sort].presence || "stars"
     @contribution_dir = params[:contribution_dir] == "asc" ? "asc" : "desc"
     @contributions = sort_contributions(@user.contributions)
+    owner = user_signed_in? && current_user == @user
+    @hidden_contributions = owner ? sort_contributions(@user.contributions(hidden: true)) : []
   end
 
   private
