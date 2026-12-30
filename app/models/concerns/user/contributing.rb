@@ -74,14 +74,19 @@ module User::Contributing
 
   def merged_today(pull_requests, now) = pull_requests.where(merged_at: (now - TODAY_WINDOW)..)
 
-  # As of the last sync, so that hiding something doesn't move the "today" window.
-  def rescore_contributions! = recalculate_contributions!(now: contributions_synced_at || Time.current)
+  # As of the last sync, so that hiding something doesn't move the "today" window. A sync
+  # older than that window has nothing from today left in it.
+  def rescore_contributions! = recalculate_contributions!(now: scored_at)
+
+  def scored_at
+    contributions_synced_at&.after?(TODAY_WINDOW.ago) ? contributions_synced_at : Time.current
+  end
 
   # Counted from the last sync, not from this moment, so the tiles agree with the stored total.
   def gains_by_repository
     return {} unless contribution_score_today.positive?
 
-    contributions_from(merged_today(merged_pull_requests, contributions_synced_at || Time.current))
+    contributions_from(merged_today(merged_pull_requests, scored_at))
       .to_h { |c| [ c.repository.id, c.points.round ] }
   end
 

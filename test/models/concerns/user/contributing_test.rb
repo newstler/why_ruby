@@ -76,6 +76,17 @@ class User::ContributingTest < ActiveSupport::TestCase
       snapshot.values_at(:stars, :score, :score_today, :merged_prs_count, :repos_count)
   end
 
+  test "hiding after syncs have stopped does not bring an old day's points back" do
+    merge(@popular, 2, at: 5.days.ago)
+    merge(@small, 1, at: 30.days.ago)
+    @user.update_columns(contributions_synced_at: 5.days.ago + 1.hour)
+    @user.recalculate_contributions!
+
+    @user.hide_contribution!(@small)
+
+    assert_equal 0, @user.reload.contribution_score_today
+  end
+
   private
 
   def merge(repository, count, at: 1.hour.ago)

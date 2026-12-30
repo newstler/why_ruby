@@ -161,6 +161,14 @@ class User::ContributionSyncableTest < ActiveSupport::TestCase
     assert_nil @user.reload.contributions_synced_at
   end
 
+  test "renaming an account drops the old login's points of today" do
+    @user.update_columns(contributions_synced_at: 1.day.ago, contribution_score_today: 99)
+
+    @user.update!(username: "renamed")
+
+    assert_equal 0, @user.reload.contribution_score_today
+  end
+
   private
 
   def sync

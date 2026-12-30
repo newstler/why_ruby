@@ -301,5 +301,7 @@ module User::ContributionSyncable
 
   def forget_contribution_sync
     self.contributions_synced_at = nil
+    # Nobody rescores an account that is waiting for its first sync.
+    self.contribution_score_today = 0
   end
 end
