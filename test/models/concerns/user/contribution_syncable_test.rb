@@ -169,6 +169,67 @@ class User::ContributionSyncableTest < ActiveSupport::TestCase
     assert_equal 0, @user.reload.contribution_score_today
   end
 
+  test "network errors outside the usual list count as a failed fetch" do
+    [ Errno::ETIMEDOUT, Errno::EHOSTUNREACH, Net::HTTPBadResponse ].each do |error|
+      stub_request(:post, ENDPOINT).to_raise(error)
+
+      assert_equal 1, sync[:failed], error.name
+    end
+  end
+
+  test "an outage stops the run after ten failed requests in a row" do
+    60.times { |i| ContributedRepository.create!(github_id: "R_out#{i}", name_with_owner: "out/#{i}") }
+    stub_request(:post, ENDPOINT).to_return(status: 503)
+
+    errors = User.refresh_contributed_repositories!(ContributedRepository.all, api_token: "token")
+
+    assert_match(/Stopped refreshing/, errors.last)
+    # Ten requests, each with its own retries.
+    requests = WebMock::RequestRegistry.instance.requested_signatures.hash.values.sum
+    assert_operator requests, :<=, 40
+  end
+
+  test "a login that now belongs to somebody else stores nothing" do
+    stranger = { login: "rubyist1", databaseId: 999 }
+    stub_graphql { search_result([ pull_request(1) ]).deep_merge(data: { user: stranger }) }
+
+    assert_equal 1, sync[:failed]
+
+    @user.update_columns(contributions_synced_at: 1.day.ago)
+    stub_graphql { batch_result([ pull_request(2) ]).deep_merge(data: { l0: stranger }) }
+
+    assert_equal 1, sync[:failed]
+    assert_empty @user.merged_pull_requests
+    assert_includes @requests.last["query"], "databaseId"
+  end
+
+  test "a repository GitHub fails to return is reported" do
+    stub_graphql do |body|
+      { data: { nodes: body.dig("variables", "ids").map { nil } },
+        errors: [ { type: "SERVICE_UNAVAILABLE", path: [ "nodes", 0 ], message: "Timed out" } ] }
+    end
+    repository = contributed_repositories(:popular_gem)
+
+    errors = User.refresh_contributed_repositories!(ContributedRepository.where(id: repository.id), api_token: "token")
+
+    assert_match(/bigorg\/popular-gem.*Timed out/, errors.sole)
+    assert repository.reload.available
+  end
+
+  test "a first sync refreshes only the repositories of that user" do
+    other = ContributedRepository.create!(github_id: "R_elsewhere", name_with_owner: "else/where")
+    stub_graphql do |body|
+      next search_result([ pull_request(1) ]) if body.dig("variables", "q")
+
+      { data: { nodes: body.dig("variables", "ids").map { nil } } }
+    end
+
+    User.update_contributions!(@user.id, api_token: "token")
+
+    assert_equal [ "R_gem" ], @requests.filter_map { _1.dig("variables", "ids") }.flatten
+    assert_nil other.reload.refreshed_at
+  end
+
   private
 
   def sync
@@ -191,7 +252,7 @@ class User::ContributionSyncableTest < ActiveSupport::TestCase
     { issueCount: count, pageInfo: { hasNextPage: cursor.present?, endCursor: cursor }, nodes: }
   end
 
-  def search_result(...) = { data: { search: search(...), user: { login: "rubyist1" } } }
+  def search_result(...) = { data: { search: search(...), user: { login: "rubyist1", databaseId: 900001 } } }
 
-  def batch_result(...) = { data: { u0: search(...), l0: { login: "rubyist1" } } }
+  def batch_result(...) = { data: { u0: search(...), l0: { login: "rubyist1", databaseId: 900001 } } }
 end

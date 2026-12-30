@@ -10,6 +10,10 @@ module User::ContributionSyncable
   # Re-read a day before the last sync, as search indexing can lag behind a merge.
   OVERLAP = 1.day
 
+  # Requests failing back to back, past which GitHub is taken to be down. Splitting one
+  # bad batch of repositories down to the culprit takes seven.
+  MAX_CONSECUTIVE_FAILURES = 10
+
   # GitHub refused us altogether: asking again, or for less, would only make it worse.
   Blocked = Class.new(StandardError)
 
@@ -46,7 +50,12 @@ module User::ContributionSyncable
 
       refresh_started_at = Time.current
       if api_token.present?
-        repositories = user_id ? ContributedRepository.where(refreshed_at: nil) : ContributedRepository.due_for_refresh
+        repositories = if user_id
+          ContributedRepository.where(refreshed_at: nil,
+            id: MergedPullRequest.where(user_id:).select(:contributed_repository_id))
+        else
+          ContributedRepository.due_for_refresh
+        end
         result[:errors] += refresh_contributed_repositories!(repositories, api_token:)
       end
 
@@ -70,6 +79,7 @@ module User::ContributionSyncable
     end
 
     def sync_contributions!(users, api_token: Setting.get(:github_api_token), now: Time.current)
+      reset_request_failures
       users = users.select { |user| user.username.present? }
       result = { updated: 0, failed: 0, errors: [] }
       return result.merge(failed: users.size, errors: [ "No API token configured" ]) if api_token.blank?
@@ -95,6 +105,7 @@ module User::ContributionSyncable
 
     # Returns the errors, so a partial refresh does not pass for a successful one.
     def refresh_contributed_repositories!(repositories, api_token:)
+      reset_request_failures
       errors = []
       # Never-refreshed and stalest first, so an interrupted run still makes progress.
       ids = repositories.order(:refreshed_at).pluck(:id)
@@ -136,7 +147,7 @@ module User::ContributionSyncable
       users.each_with_index { |user, i| variables["l#{i}"] = user.username }
       declarations = users.each_index.map { |i| "$q#{i}: String!, $l#{i}: String!" }.join(", ")
       fields = users.each_index.map do |i|
-        "u#{i}: search(query: $q#{i}, type: ISSUE, first: 100) { #{SEARCH_FIELDS} } l#{i}: user(login: $l#{i}) { login }"
+        "u#{i}: search(query: $q#{i}, type: ISSUE, first: 100) { #{SEARCH_FIELDS} } l#{i}: user(login: $l#{i}) { login databaseId }"
       end
       response = contributions_request("query(#{declarations}) { #{fields.join(" ")} }", variables, api_token)
       data = response[:data]
@@ -151,7 +162,7 @@ module User::ContributionSyncable
       users.each_with_index.to_h do |user, i|
         page = readable_page(data[:"u#{i}"], response[:errors], "u#{i}")
         nodes =
-          if page.nil? || data[:"l#{i}"].nil?
+          if page.nil? || !same_account?(user, data[:"l#{i}"])
             nil
           elsif page[:issueCount] > SEARCH_LIMIT
             fetch_history(user, api_token, now)
@@ -179,16 +190,20 @@ module User::ContributionSyncable
       nodes
     end
 
-    # Searching for a login that no longer exists finds nothing without complaint,
-    # so the login is asked for too.
+    # Searching for a login that no longer exists finds nothing without complaint, and a
+    # login given up can be taken by somebody else, so the account is asked for too.
     def search_page(user, query, api_token, after: nil)
       graphql = "query($q: String!, $after: String, $login: String!) { " \
                 "search(query: $q, type: ISSUE, first: 100, after: $after) { #{SEARCH_FIELDS} } " \
-                "user(login: $login) { login } }"
+                "user(login: $login) { login databaseId } }"
       response = contributions_request(graphql, { q: query, after:, login: user.username }, api_token)
-      return unless response.dig(:data, :user)
+      return unless same_account?(user, response.dig(:data, :user))
 
       readable_page(response.dig(:data, :search), response[:errors], "search")
+    end
+
+    def same_account?(user, account)
+      account.present? && account[:databaseId] == user.github_id
     end
 
     # The page without the results GitHub will never let us read, or nil when it
@@ -210,9 +225,24 @@ module User::ContributionSyncable
       refusal = Array(response[:errors]).find { |error| refusal?(error) }
       raise Blocked, refusal.to_s if refusal
 
+      count_request_failures(response)
+    rescue JSON::ParserError, SystemCallError, Net::HTTPBadResponse => e
+      count_request_failures({ errors: [ "Invalid response from GitHub: #{e.message}" ] })
+    end
+
+    def count_request_failures(response)
+      return response.tap { reset_request_failures } if response[:data]
+
+      ActiveSupport::IsolatedExecutionState[:contribution_request_failures] += 1
+      if ActiveSupport::IsolatedExecutionState[:contribution_request_failures] >= MAX_CONSECUTIVE_FAILURES
+        raise Blocked, "#{MAX_CONSECUTIVE_FAILURES} requests in a row failed, last: #{Array(response[:errors]).first}"
+      end
+
       response
-    rescue JSON::ParserError => e
-      { errors: [ "Invalid response from GitHub: #{e.message}" ] }
+    end
+
+    def reset_request_failures
+      ActiveSupport::IsolatedExecutionState[:contribution_request_failures] = 0
     end
 
     # Bad credentials or a rate limit, as an HTTP status or a GraphQL error.
@@ -280,6 +310,9 @@ module User::ContributionSyncable
           repository.update!(repository_attributes(node))
         elsif gone.include?(index)
           repository.update!(available: false, refreshed_at: Time.current)
+        else
+          error = Array(response[:errors]).find { |e| e.is_a?(Hash) && e[:path]&.second == index }
+          errors << "Could not refresh #{repository.name_with_owner}: #{error&.dig(:message)}"
         end
       end
     end
