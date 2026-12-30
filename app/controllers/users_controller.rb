@@ -158,10 +158,7 @@ class UsersController < ApplicationController
     when "trending"
       # Today's stars plus today's contribution points; ties go to the all-time totals.
       sql_direction = direction == :asc ? "ASC" : "DESC"
-      scope.order(
-        Arel.sql("stars_gained + contribution_score_today #{sql_direction}"),
-        Arel.sql("COALESCE(github_stars_sum, 0) + contribution_score #{sql_direction}")
-      )
+      scope.order(Arel.sql("stars_gained + contribution_score_today #{sql_direction}"), total_stars_order(direction))
     when "contributions"
       scope.order(contribution_score: direction, github_stars_sum: direction)
     when "contributions_today"
@@ -177,11 +174,17 @@ class UsersController < ApplicationController
     when "comments"
       scope.order(published_comments_count: direction)
     when "stars"
-      scope.order(github_stars_sum: direction)
+      scope.order(total_stars_order(direction))
     when "az"
       scope.order(Arel.sql("COALESCE(name, username) #{direction == :asc ? 'ASC' : 'DESC'}"))
     else
-      scope.order(github_stars_sum: direction, published_posts_count: direction, github_repos_count: direction)
+      scope.order(total_stars_order(direction), published_posts_count: direction, github_repos_count: direction)
     end
+  end
+
+  # Personal and contributed stars together, as the cards show them.
+  def total_stars_order(direction)
+    sql_direction = direction == :asc ? "ASC" : "DESC"
+    Arel.sql("COALESCE(github_stars_sum, 0) + contribution_score #{sql_direction}")
   end
 end

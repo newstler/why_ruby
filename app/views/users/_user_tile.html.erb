@@ -21,13 +21,10 @@
           <%= user.display_name %>
         </h2>
         <% unless local_assigns[:minimal] %>
-          <div class="flex items-baseline gap-x-3 flex-shrink-0">
-            <%= render "shared/contribution_score", score: user.contribution_score, size: local_assigns[:compact] ? "text-xs md:text-sm" : "text-sm" %>
-            <% total_stars = user.respond_to?(:total_github_stars) ? user.total_github_stars.to_i : 0 %>
-            <% if total_stars > 0 %>
-              <%= render "shared/star_rating", count: total_stars, gained: user.stars_gained.to_i, compact: local_assigns[:compact] %>
-            <% end %>
-          </div>
+          <% total_stars = user.total_stars %>
+          <% if total_stars > 0 %>
+            <%= render "shared/star_rating", count: total_stars, gained: user.total_stars_gained, size: local_assigns[:compact] ? :compact : :card %>
+          <% end %>
         <% end %>
       </div>
 
@@ -61,13 +58,20 @@
 
         <% unless local_assigns[:minimal] %>
           <% ruby_repos_count = user.github_repos_count.to_i %>
-          <% has_stats = ruby_repos_count > 0 || user.published_posts_count > 0 || user.published_comments_count > 0 %>
+          <% has_stats = ruby_repos_count > 0 || user.contributed_prs_count > 0 || user.published_posts_count > 0 || user.published_comments_count > 0 %>
           <% if has_stats %>
             <div class="flex items-center gap-2.5 <%= local_assigns[:compact] ? 'text-[10px] md:text-xs' : 'text-xs' %> text-gray-500">
               <% if ruby_repos_count > 0 %>
                 <span>
                   <span class="font-semibold text-gray-700"><%= ruby_repos_count %></span>
                   <%= 'Project'.pluralize(ruby_repos_count) %>
+                </span>
+              <% end %>
+
+              <% if user.contributed_prs_count > 0 %>
+                <span>
+                  <span class="font-semibold text-gray-700"><%= user.contributed_prs_count %></span>
+                  <%= t("users.user_tile.contributions", count: user.contributed_prs_count) %>
                 </span>
               <% end %>
 

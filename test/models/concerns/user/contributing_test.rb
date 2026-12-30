@@ -41,8 +41,23 @@ class User::ContributingTest < ActiveSupport::TestCase
 
     @user.recalculate_contributions!
 
-    assert_equal [ 20.0, 10.0, 1 ],
-      @user.reload.values_at(:contribution_score, :contribution_score_today, :contributed_repos_count)
+    assert_equal [ 20, 10, 4, 1 ],
+      @user.reload.values_at(:contribution_score, :contribution_score_today, :contributed_prs_count,
+        :contributed_repos_count)
+  end
+
+  test "stored scores are whole stars" do
+    merge(@small, 1)
+
+    @user.recalculate_contributions!
+
+    assert_equal 3, @user.reload.contribution_score
+  end
+
+  test "total stars add contribution points to personal stars" do
+    @user.update_columns(github_stars_sum: 7, stars_gained: 2, contribution_score: 20, contribution_score_today: 10)
+
+    assert_equal [ 27, 12 ], [ @user.total_stars, @user.total_stars_gained ]
   end
 
   test "record_contribution_snapshot! keeps one row per day" do
@@ -57,7 +72,7 @@ class User::ContributingTest < ActiveSupport::TestCase
       @user.record_contribution_snapshot!
     end
     snapshot = @user.contribution_snapshots.sole
-    assert_equal [ 7, 20.0, 20.0, 4, 1 ],
+    assert_equal [ 7, 20, 20, 4, 1 ],
       snapshot.values_at(:stars, :score, :score_today, :merged_prs_count, :repos_count)
   end
 

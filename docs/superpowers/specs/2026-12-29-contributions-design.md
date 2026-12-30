@@ -26,24 +26,27 @@ Only merged pull requests count. Direct commits do not.
 
 ## Ratings on the community page
 
+People see one number: stars. It is the stars on their own projects plus their contribution points, and the green bubble is both gains added together. Points are never shown as a separate number, because they are a share of stars and looked like a PR count when shown apart.
+
 | Rating | Sorted by | Tie-break |
 |---|---|---|
-| Default | stars gained today + contribution points today | personal stars + all-time points |
+| Default | stars gained today + contribution points today | total stars |
+| Most stars | total stars | |
 | Contributions, all time | all-time points | personal stars **(my call)** |
 | Contributions, today | points today | all-time points **(my call)** |
 
 - "Points today" uses PRs merged in the 24 hours before the nightly update, with the same formula.
+- A user's totals are rounded to whole stars when stored.
 - The default replaces the current "Trending today" default. Other existing sorts stay. **(my call)**
-- Personal stars and points weigh the same. On current data the totals are close (103,657 stars, about 106,000 points), and contributions make up 36% of the top 20's combined score.
-- The user tile shows points next to stars, so the order can be read. **(my call)**
+- The user card shows "N Contributions" next to "N Projects": merged PRs in the repositories that count.
 
 ## Profile page
 
-A **Contributions** tab next to Projects, with a count of repositories. It lists every counted repository, ordered by points: name (linked to GitHub), description, stars, "N of M merged PRs" and points. The profile header shows the total points next to stars **(my call)**. Users with no counted repositories see no tab. All text goes through i18n.
+A **Contributions** tab next to Projects, with a count of repositories. It lists every counted repository, ordered by points: name (linked to GitHub), description, repository stars, a PR icon with "N of M merged PRs", and the user's share as a greyed-out star with a whole number. The profile header shows total stars. Users with no counted repositories see no tab. All text goes through i18n.
 
 ## History for charts
 
-One row per user per day, alongside the existing `star_snapshots`: date, personal stars, contribution points, points that day, merged PRs, contributed repositories. **(my call: a per-user table; `star_snapshots` is the only history table today and it is per project)**
+One row per user per day, alongside the existing `star_snapshots`: date, personal stars, contribution points, points that day (kept apart here so charts can split them), merged PRs, contributed repositories. **(my call: a per-user table; `star_snapshots` is the only history table today and it is per project)**
 
 Charts are not part of this work. History starts on the day this ships.
 

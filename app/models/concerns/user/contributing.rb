@@ -11,6 +11,11 @@ module User::Contributing
     has_many :contribution_snapshots, dependent: :delete_all
   end
 
+  # Stars as shown to people: their own projects' plus their share of the ones they contributed to.
+  def total_stars = total_github_stars + contribution_score
+
+  def total_stars_gained = stars_gained.to_i + contribution_score_today
+
   # Counted repositories, highest points first.
   def contributions
     contributions_from(merged_pull_requests)
@@ -21,8 +26,9 @@ module User::Contributing
     today = contributions_from(merged_pull_requests.where(merged_at: (now - TODAY_WINDOW)..))
 
     update_columns(
-      contribution_score: all.sum(&:points),
-      contribution_score_today: today.sum(&:points),
+      contribution_score: all.sum(&:points).round,
+      contribution_score_today: today.sum(&:points).round,
+      contributed_prs_count: all.sum(&:merged_count),
       contributed_repos_count: all.size
     )
   end
@@ -33,7 +39,7 @@ module User::Contributing
       stars: github_stars_sum.to_i,
       score: contribution_score,
       score_today: contribution_score_today,
-      merged_prs_count: contributions.sum(&:merged_count),
+      merged_prs_count: contributed_prs_count,
       repos_count: contributed_repos_count
     )
   end

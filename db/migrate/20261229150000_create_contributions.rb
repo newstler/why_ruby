@@ -28,17 +28,18 @@ class CreateContributions < ActiveRecord::Migration[8.1]
       t.references :user, null: false, foreign_key: true, type: :string, index: false
       t.date :recorded_on, null: false
       t.integer :stars, null: false, default: 0
-      t.float :score, null: false, default: 0
-      t.float :score_today, null: false, default: 0
+      t.integer :score, null: false, default: 0
+      t.integer :score_today, null: false, default: 0
       t.integer :merged_prs_count, null: false, default: 0
       t.integer :repos_count, null: false, default: 0
       t.timestamps
     end
     add_index :contribution_snapshots, [ :user_id, :recorded_on ], unique: true
 
-    add_column :users, :contribution_score, :float, null: false, default: 0
-    add_column :users, :contribution_score_today, :float, null: false, default: 0
+    add_column :users, :contribution_score, :integer, null: false, default: 0
+    add_column :users, :contribution_score_today, :integer, null: false, default: 0
     add_column :users, :contributed_repos_count, :integer, null: false, default: 0
+    add_column :users, :contributed_prs_count, :integer, null: false, default: 0
     add_column :users, :contributions_synced_at, :datetime
   end
 end

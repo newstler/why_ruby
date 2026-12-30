@@ -3,16 +3,9 @@
   Locals:
     - user: the user to display stars for
 %>
-<div id="profile_stars" class="flex items-baseline gap-5">
-  <%= render "shared/contribution_score", score: user.contribution_score, size: "text-2xl", icon: "w-6 h-6" %>
-  <% total_stars = user.total_github_stars.to_i %>
+<div id="profile_stars">
+  <% total_stars = user.total_stars %>
   <% if total_stars > 0 %>
-    <div class="relative inline-flex items-center text-amber-500">
-      <%= inline_svg_tag "star.svg", class: "w-6 h-6 mr-1.5" %>
-      <span class="font-bold text-gray-600 text-2xl"><%= total_stars %></span>
-      <% if user.stars_gained.to_i > 0 %>
-        <span class="absolute -top-3 -right-5 bg-green-500 text-white text-xs font-bold rounded-full px-1.5 min-w-[22px] text-center leading-[22px] shadow-sm" title="Stars gained since yesterday">+<%= user.stars_gained %></span>
-      <% end %>
-    </div>
+    <%= render "shared/star_rating", count: total_stars, gained: user.total_stars_gained, size: :profile %>
   <% end %>
 </div>

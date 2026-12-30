@@ -127,8 +127,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
     t.integer "merged_prs_count", default: 0, null: false
     t.date "recorded_on", null: false
     t.integer "repos_count", default: 0, null: false
-    t.float "score", default: 0.0, null: false
-    t.float "score_today", default: 0.0, null: false
+    t.integer "score", default: 0, null: false
+    t.integer "score_today", default: 0, null: false
     t.integer "stars", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "user_id", null: false
@@ -618,9 +618,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_150000) do
     t.text "bio"
     t.text "bio_html"
     t.string "company"
+    t.integer "contributed_prs_count", default: 0, null: false
     t.integer "contributed_repos_count", default: 0, null: false
-    t.float "contribution_score", default: 0.0, null: false
-    t.float "contribution_score_today", default: 0.0, null: false
+    t.integer "contribution_score", default: 0, null: false
+    t.integer "contribution_score_today", default: 0, null: false
     t.datetime "contributions_synced_at"
     t.datetime "created_at", null: false
     t.string "cross_domain_token"

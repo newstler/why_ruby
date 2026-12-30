@@ -337,8 +337,6 @@ en:
         world and explore their projects, posts, and stories
       keywords: ruby developers, ruby community, ruby programmers, rails developers
       title: Community
-    contribution_score:
-      title: Contribution points
     keywords:
       base: Ruby, Ruby on Rails
       programming: programming, web development
@@ -346,10 +344,11 @@ en:
       app_name: Why Ruby?
       apple_app_title: WhyRuby
       name: WhyRuby.info
+    star_rating:
+      gained: Stars gained since yesterday
   users:
     contribution_tile:
       merged: "%{mine} of %{total} merged PRs"
-      points: "%{points} points"
     email_field:
       hint: We send the news here
       invalid: That doesn't look like an email address
@@ -411,6 +410,10 @@ en:
       no_ruby_projects: No Ruby projects found on GitHub.
       view_all_repositories: View all Ruby repositories on GitHub →
       view_github_profile: View GitHub profile →
+    user_tile:
+      contributions:
+        one: Contribution
+        other: Contributions
   views:
     pagination:
       first: "&laquo; First"

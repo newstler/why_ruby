@@ -16,9 +16,10 @@
   <% end %>
 
   <div class="flex items-center justify-between gap-2 text-xs text-gray-500">
-    <span><%= t("users.contribution_tile.merged", mine: contribution.merged_count, total: repository.merged_prs_count) %></span>
-    <span class="font-semibold text-emerald-600">
-      <%= t("users.contribution_tile.points", points: number_with_precision(contribution.points, precision: contribution.points < 10 ? 1 : 0, strip_insignificant_zeros: true)) %>
+    <span class="flex items-center gap-1">
+      <%= inline_svg_tag "pull-request.svg", class: "w-3.5 h-3.5 flex-shrink-0" %>
+      <%= t("users.contribution_tile.merged", mine: contribution.merged_count, total: repository.merged_prs_count) %>
     </span>
+    <%= render "shared/star_rating", count: contribution.points.round, muted: true %>
   </div>
 <% end %>

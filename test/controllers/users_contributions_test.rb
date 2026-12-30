@@ -5,10 +5,10 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     User.update_all(public: false)
     # name => [stars, gained today, points, points today]
     @users = {
-      "Owner" => [ 500, 0, 0.0, 0.0 ],
-      "Contributor" => [ 0, 0, 600.0, 0.0 ],
-      "Rising" => [ 10, 1, 0.0, 0.0 ],
-      "Shipper" => [ 0, 0, 40.0, 30.0 ]
+      "Owner" => [ 500, 0, 0, 0 ],
+      "Contributor" => [ 0, 0, 600, 0 ],
+      "Rising" => [ 10, 1, 0, 0 ],
+      "Shipper" => [ 0, 0, 40, 30 ]
     }
     users(:user_with_testimonial, :user_without_testimonial, :admin_user, :user_no_testimonial)
       .zip(@users).each do |user, (name, (stars, gained, score, today))|
@@ -35,6 +35,33 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Shipper Contributor], ranked_names.first(2)
   end
 
+  test "a card shows one number of stars, personal and contributed together" do
+    User.where(name: "Shipper").update_all(github_stars_sum: 5, stars_gained: 2)
+
+    get users_path
+
+    card = css_select("#users-grid-mobile a").find { _1.text.include?("Shipper") }
+    assert_select card, "span.font-semibold", text: "45", count: 1
+    assert_select card, "span.font-semibold", text: "40", count: 0
+    assert_select card, "[title='Stars gained since yesterday']", text: "+32", count: 1
+  end
+
+  test "a card counts merged pull requests in other projects" do
+    User.where(name: "Shipper").update_all(contributed_prs_count: 12)
+    User.where(name: "Rising").update_all(contributed_prs_count: 1)
+
+    get users_path
+
+    assert_select "#users-grid-mobile", /12\s+Contributions/
+    assert_select "#users-grid-mobile", /1\s+Contribution\b/
+  end
+
+  test "sorting by stars counts contributed stars" do
+    get users_path(sort: "stars")
+
+    assert_equal %w[Contributor Owner Shipper Rising], ranked_names
+  end
+
   test "a profile lists contributed repositories with their points" do
     user = users(:user_with_testimonial)
     repository = contributed_repositories(:popular_gem)
@@ -46,7 +73,9 @@ class UsersContributionsTest < ActionDispatch::IntegrationTest
     assert_select "[data-tabs-name='contributions'][data-tabs-target='tab']", /Contributions\s+1/
     assert_select "#contributions_panel a[href=?]", repository.url
     assert_select "#contributions_panel", /2 of 200 merged PRs/
-    assert_select "#contributions_panel", /10 points/
+    assert_select "#contributions_panel span.text-gray-400", text: "10"
+    assert_select "#contributions_panel", { text: /points/, count: 0 }
+    assert_select "#contributions_panel svg", minimum: 3
   end
 
   test "a profile without contributions has no tab" do
