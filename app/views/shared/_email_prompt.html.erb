@@ -1,0 +1,8 @@
+<% if user_signed_in? && current_user.needs_email? && cookies[:email_prompt_dismissed].blank? %>
+  <div id="email_prompt" data-controller="email-prompt" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="flex items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-gray-800">
+      <p><%= t("shared.email_prompt.text") %> <%= link_to t("shared.email_prompt.link"), community_user_canonical_url(current_user), class: "font-semibold text-red-600 underline" %></p>
+      <button type="button" data-action="email-prompt#dismiss" class="shrink-0 cursor-pointer text-gray-500 hover:text-gray-800"><%= t("shared.email_prompt.dismiss") %></button>
+    </div>
+  </div>
+<% end %>

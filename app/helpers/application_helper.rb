@@ -417,6 +417,13 @@ module ApplicationHelper
     end
   end
 
+  # Where a magazine issue is read and shared.
+  def magazine_canonical_url(post)
+    return magazine_url(post) unless Rails.env.production?
+
+    "https://#{Rails.application.config.x.domains.community}#{magazine_path(post)}"
+  end
+
   def community_root_canonical_url
     if Rails.env.production?
       "https://#{Rails.application.config.x.domains.community}/"

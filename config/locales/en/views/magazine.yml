@@ -1,0 +1,154 @@
+---
+en:
+  controllers:
+    madmin:
+      issues:
+        already_sent: This issue has already been sent.
+        drafted: Empty fields drafted
+        no_author: No user can sign the recap.
+        publish_first: 'Publish the article first: the email links to it.'
+        published: Article published
+        recomputed: Numbers recomputed
+        removed: Removed
+        resend_off: Sending works only in production, with a Resend API key in API
+          Keys.
+        restored: Restored
+        saved: Text saved
+        sending: Sending. Reload in a minute to see the result.
+        syncing: Syncing contacts. Reload in a minute to see the result.
+        tested: Test sent to %{email}
+  issues:
+    delivery:
+      test_unsubscribed: '%{email} is unsubscribed in Resend, so a test would not
+        arrive. Turn "Receive news" back on for that member, then try again.'
+    recap:
+      email_intro: |-
+        It's 31 December, and I've got a small present for you before the fireworks.
+
+        Your RubyCommunity.org profile now shows the pull requests you've had merged into other people's Ruby projects, and the stars that came with them. I added it this week, so you probably haven't seen it yet.
+      email_signoff: |-
+        Enjoy the evening. See you in 2027.
+        Yuri
+      letter: |-
+        Happy New Year!
+
+        It's the last day of 2026, and there's something I want to show you before you close the laptop.
+
+        %{joined} of the %{members} of us joined this year. Between us we had %{merged_prs} pull requests merged into other people's Ruby projects. That work now shows up on your profile.
+
+        Go look yours up. Then look up someone you know and tell them you saw it.
+
+        See you in 2027,
+        Yuri
+      news: |-
+        - **Contributions.** Your merged pull requests in other people's Ruby repositories are on your profile now, and they count towards your stars.
+        - **Projects.** The community page can list projects as well as people.
+        - **Charts.** Cards and profiles chart the stars earned each day.
+        - **Rankings.** The front page shows who leads each one.
+      next_steps: 'Next year I''d like to turn this into a weekly magazine. Two things
+        help: add your email to your profile, and send this to one Ruby developer
+        you work with.'
+      preheader: Your profile now shows your merged pull requests.
+      reminder: 'Still there if you missed it: your profile, the developer map, testimonials,
+        and the stars on your own projects, tracked since February.'
+      subject: 'Happy New Year from RubyCommunity.org: the 2026 Recap'
+      summary: 'Our %{year} on RubyCommunity.org: the numbers, who''s leading and
+        what''s new.'
+      tagline: Who's here, what we merged and what's new on the site.
+      title: RubyCommunity.org %{year} Recap
+  madmin:
+    issues:
+      index:
+        create: Create the 2026 recap
+        heading: Magazine
+      nav: Magazine
+      show:
+        audience:
+          one: 1 person receives news
+          other: "%{count} people receive news"
+        confirm:
+          one: Send this email to 1 person? It cannot be taken back.
+          other: Send this email to %{count} people? It cannot be taken back.
+        deliver: Send to everyone
+        draft: Draft the empty fields with AI
+        featured: Featured people and projects
+        'no': 'no'
+        not_sent: Not sent yet
+        preview_email: Preview email
+        preview_page: Preview page
+        prose:
+          email_intro: Opening (email)
+          email_signoff: Sign-off (email)
+          letter: Letter (article)
+          news: New on the site (article)
+          next_steps: What's next (article)
+          preheader: Email preview line
+          reminder: Reminder of older features (article)
+          subject: Email subject
+          tagline: Line under the title
+        publish: Publish article
+        published: 'Published: %{value}'
+        recompute: Recompute numbers
+        remove: Remove
+        removed: Removed
+        restore: Restore
+        save: Save text
+        sent: Sent %{time}
+        sync: Check contacts in Resend
+        synced: Contacts synced %{time}
+        test_email: Send me a test
+        unconfirmed: Created in Resend, not confirmed sent. "Send to everyone" checks
+          it first and never makes a second one.
+        'yes': 'yes'
+  magazine:
+    show:
+      add_email: Add your email
+      figures:
+        joined: joined in 2026
+        members: members
+        merged_prs: pull requests merged in 2026 into other people's Ruby projects
+        repositories: projects they landed in
+        stars_gained: stars gained on our own projects since February
+        testimonials: testimonials written
+      invite: Invite a colleague
+      invite_body: 'Have a look at what Ruby people did this year: %{url}'
+      new_year: Happy New Year 2027
+      news: New this December
+      next_steps: What's next
+      numbers: The year in numbers
+      people: Who's leading
+      projects: Projects
+      see_your_stats: See your stats
+      sign_in_for_stats: Sign in to see your stats
+      standings_note: All-time standings from the site, as of 31 December 2026.
+  newsletter_mailer:
+    issue:
+      all_time: All-time standings
+      cover_alt: RubyCommunity.org 2026 Recap. Happy New Year 2027
+      figures:
+        members: members
+        merged_prs: pull requests merged in 2026
+        stars_gained: stars gained since February
+      greeting: Hi %{name},
+      new_year: Happy New Year 2027
+      on_your_profile: On your profile right now
+      read: Read the 2026 Recap
+      see_your_stats: See your stats
+      there: there
+      why: You get this because "Receive news" is on in your RubyCommunity.org profile.
+  shared:
+    email_prompt:
+      dismiss: Not now
+      link: Add your email
+      text: Community news has no address to reach you at.
+  users:
+    recap_line:
+      and: " and "
+      merged:
+        one: "%{formatted} pull request merged in 2026"
+        other: "%{formatted} pull requests merged in 2026"
+      none: Your profile is live. Come and have a look.
+      private: Your profile is private. Sign in to see your numbers.
+      stars:
+        one: "%{formatted} star"
+        other: "%{formatted} stars"

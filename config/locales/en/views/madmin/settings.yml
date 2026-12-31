@@ -47,6 +47,7 @@ en:
         litestream_replica_key_id: Access Key ID
         litestream_restart_note: Changes to Litestream settings require a server restart.
         map: Map
+        resend: Resend
         save: Save Settings
         stripe: Stripe
         stripe_publishable_key: Publishable Key
@@ -72,6 +73,7 @@ en:
         litestream_restart_note: Changes to Litestream settings require a server restart.
         map: Map
         not_configured: Not configured
+        resend: Resend
         stripe: Stripe
         stripe_publishable_key: Publishable Key
         stripe_secret_key: Secret Key

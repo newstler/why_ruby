@@ -5,6 +5,15 @@ class NewsletterMailer < ApplicationMailer
     1 => "💎 Why Ruby? Update: Testimonials, New Features, and One more thing..."
   }.freeze
 
+  # A magazine issue. +personal+ holds one reader's values, or Resend's merge tags.
+  def issue(issue, to:, personal:)
+    @issue = issue
+    @personal = personal
+    @unsubscribe_url = personal[:unsubscribe_url]
+
+    mail(to:, subject: issue.sections["subject"])
+  end
+
   def update(user, version:)
     @user = user
     @version = version

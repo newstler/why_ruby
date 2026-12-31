@@ -10,6 +10,7 @@ class Setting < ApplicationRecord
     litestream_replica_access_key litestream_replica_bucket litestream_replica_key_id
     mail_from
     public_chats
+    resend_api_key resend_from resend_segment_id resend_webhook_secret
     smtp_address smtp_password smtp_username
     stripe_publishable_key stripe_secret_key stripe_webhook_secret
     summary_model testimonial_model translation_model

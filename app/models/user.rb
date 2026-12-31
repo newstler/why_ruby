@@ -10,6 +10,7 @@ class User < ApplicationRecord
   include User::ContributionSyncable
   include User::ProfileSorting
   include User::Ranking
+  include User::NewsSubscribing
 
   # Associations
   has_many :posts, dependent: :destroy

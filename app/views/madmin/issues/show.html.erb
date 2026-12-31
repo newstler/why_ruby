@@ -1,0 +1,77 @@
+<% button = "px-4 py-2 bg-dark-700 hover:bg-dark-600 text-dark-100 rounded-lg cursor-pointer" %>
+<div class="max-w-3xl mx-auto space-y-6">
+  <h1 class="text-3xl font-bold text-dark-50"><%= @issue.post.title %></h1>
+
+  <div class="card-bg p-6 space-y-2 text-sm text-dark-200">
+    <p><%= t(".published", value: @issue.post.published? ? t(".yes") : t(".no")) %></p>
+    <p><%= @issue.sent_at ? t(".sent", time: l(@issue.sent_at, format: :long)) : t(".not_sent") %></p>
+    <% if @issue.resend_broadcast_id && !@issue.sent_at %>
+      <p class="text-amber-400"><%= t(".unconfirmed") %></p>
+    <% end %>
+    <p><%= t(".audience", count: User.news_audience.count) %></p>
+    <% if @issue.contacts_synced_at %>
+      <p><%= t(".synced", time: l(@issue.contacts_synced_at, format: :long)) %></p>
+    <% end %>
+    <% if @issue.send_error.present? %>
+      <p class="text-red-400" role="alert"><%= @issue.send_error %></p>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap gap-3">
+    <%= link_to t(".preview_page"), main_app.magazine_path(@issue.post, preview: @issue.preview_token), target: "_blank", rel: "noopener", class: button %>
+    <%= link_to t(".preview_email"), main_app.email_preview_madmin_issue_path(@issue), target: "_blank", rel: "noopener", class: button %>
+    <%= button_to t(".publish"), main_app.publish_madmin_issue_path(@issue), class: button unless @issue.post.published? %>
+    <%= button_to t(".test_email"), main_app.test_email_madmin_issue_path(@issue), class: button %>
+    <%= button_to t(".recompute"), main_app.recompute_madmin_issue_path(@issue), class: button unless @issue.sent_at %>
+    <%= button_to t(".sync"), main_app.sync_madmin_issue_path(@issue), class: button %>
+    <%= button_to t(".deliver"), main_app.deliver_madmin_issue_path(@issue), class: "px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg cursor-pointer",
+          form: { data: { turbo_confirm: t(".confirm", count: User.news_audience.count) } } %>
+  </div>
+
+  <%= form_with url: main_app.madmin_issue_path(@issue), method: :patch, scope: :issue, class: "card-bg p-6 space-y-4" do |form| %>
+    <%= form.fields_for :sections do |fields| %>
+      <% Issue::Drafting::PROSE.each do |key| %>
+        <div>
+          <%= fields.label key, t(".prose.#{key}"), class: "block text-sm font-medium text-dark-200 mb-2" %>
+          <%= fields.text_area key, value: @issue.sections[key], rows: [ @issue.sections[key].to_s.length / 70 + 1, @issue.sections[key].to_s.lines.size ].max + 1,
+                class: "w-full px-4 py-3 border border-dark-600 bg-dark-800 text-dark-100 rounded-lg text-sm" %>
+        </div>
+      <% end %>
+    <% end %>
+    <%= form.submit t(".save"), class: "px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg cursor-pointer" %>
+  <% end %>
+  <%= button_to t(".draft"), main_app.draft_madmin_issue_path(@issue), class: button %>
+
+  <div class="card-bg p-6 space-y-6">
+    <h2 class="text-xl font-semibold text-dark-100"><%= t(".featured") %></h2>
+    <% groups = Issue::Figures::PEOPLE_RANKINGS.map { |ranking| [ t("users.awards.#{ranking}"), @issue.people_rows(ranking).map { [ "user:#{_1.user.id}", _1.user.username, _1.value ] } ] } +
+         Issue::Figures::PROJECT_SORTS.map { |sort| [ t("projects.awards.#{sort}"), @issue.project_rows(sort).map { [ "project:#{_1.key}", "#{_1.owner}/#{_1.name}", _1.value ] } ] } %>
+    <% groups.each do |title, entries| %>
+      <div>
+        <h3 class="font-semibold text-dark-200 mb-2"><%= title %></h3>
+        <ul class="space-y-1">
+          <% entries.each do |entry, name, value| %>
+            <li class="flex items-center justify-between text-sm text-dark-300">
+              <span><%= name %> (<%= number_with_delimiter(value) %>)</span>
+              <%= button_to t(".remove"), main_app.exclude_madmin_issue_path(@issue), params: { entry: }, class: "text-red-400 hover:underline cursor-pointer" %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if @issue.excluded.any? %>
+      <div>
+        <h3 class="font-semibold text-dark-200 mb-2"><%= t(".removed") %></h3>
+        <ul class="space-y-1">
+          <% @issue.excluded.each do |entry| %>
+            <li class="flex items-center justify-between text-sm text-dark-400">
+              <span><%= entry.start_with?("user:") ? User.find_by(id: entry.delete_prefix("user:"))&.username : entry.delete_prefix("project:") %></span>
+              <%= button_to t(".restore"), main_app.restore_madmin_issue_path(@issue), params: { entry: }, class: "text-blue-400 hover:underline cursor-pointer" %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -137,6 +137,22 @@
     </dl>
   </div>
 
+  <%# Resend %>
+  <div class="card-bg p-6 mb-6">
+    <h2 class="text-xl font-semibold text-dark-100 mb-4"><%= t(".resend") %></h2>
+    <dl class="space-y-3">
+      <% { resend_api_key: true, resend_webhook_secret: true, resend_from: false, resend_segment_id: false }.each do |key, secret| %>
+        <div class="flex items-center justify-between">
+          <dt class="text-sm font-medium text-dark-400"><%= Setting.human_attribute_name(key) %></dt>
+          <dd class="text-sm text-dark-200 font-mono">
+            <% value = @setting.public_send(key) %>
+            <%= value.present? ? (secret ? mask_secret(value) : value) : t(".not_configured") %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+
   <%# Litestream %>
   <div class="card-bg p-6">
     <h2 class="text-xl font-semibold text-dark-100 mb-4"><%= t(".litestream") %></h2>

@@ -4,6 +4,8 @@ class PostsController < ApplicationController
   before_action :authorize_user!, only: [ :edit, :update, :destroy ]
 
   def show
+    return redirect_to helpers.magazine_canonical_url(@post), allow_other_host: true if @post.issue
+
     @comments = @post.comments.published.includes(:user).order(created_at: :asc)
   end
 

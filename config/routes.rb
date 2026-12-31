@@ -17,6 +17,9 @@ Rails.application.routes.draw do
     get "auth/:token", to: "sessions/verifications#show", as: :verify_magic_link
   end
 
+  # Magazine issues, on either domain; they are read and shared on the community one
+  get "magazine/:id", to: "magazine#show", as: :magazine, constraints: ->(request) { Issue.at?(request.path_parameters[:id]) }
+
   # Production community domain: rubycommunity.org (users at root level /:username)
   constraints host: Rails.application.config.x.domains.community do
     root "users#index", as: :rubycommunity_root
@@ -67,6 +70,7 @@ Rails.application.routes.draw do
   # Webhooks
   namespace :webhooks do
     resource :stripe, only: [ :create ], controller: "stripe"
+    resource :resend, only: [ :create ], controller: "resend"
   end
 
   # OG Image preview page (screenshot at 1200x630 for social sharing)

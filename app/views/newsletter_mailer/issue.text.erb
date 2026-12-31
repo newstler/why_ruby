@@ -1,0 +1,19 @@
+<%= t(".new_year") %>
+
+<%= t(".greeting", name: @personal[:first_name].presence || t(".there")) %>
+
+<%= @issue.sections["email_intro"] %>
+
+<%= t(".on_your_profile") %>: <%= @personal[:recap_line] %>
+<%= t(".see_your_stats") %>: <%= @personal[:profile_url] %>
+
+<% %w[members merged_prs stars_gained].each do |key| %><%= number_with_delimiter(@issue.figures[key]) %> <%= t(".figures.#{key}") %>
+<% end %>
+<%= t(".all_time") %>
+<% Issue::PEOPLE_RANKINGS.each do |ranking| %><% row = @issue.people_rows(ranking, limit: 1).first %><% if row %><%= t("users.awards.#{ranking}") %>: <%= row.user.display_name %>
+<% end %><% end %>
+<%= t(".read") %>: <%= @issue.article_url %>
+
+<%= @issue.sections["email_signoff"] %>
+
+<%= t(".why") %>

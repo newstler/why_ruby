@@ -1,0 +1,49 @@
+<% content_for :preheader, @issue.sections["preheader"] %>
+<% sections = @issue.sections %>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+  <tr>
+    <td align="center" bgcolor="#14102e" style="background-color:#14102e; border-radius:10px;">
+      <a href="<%= @issue.article_url %>" style="text-decoration:none;">
+        <img src="<%= Issue.site_url("/email/recap-2026.png") %>" width="496" alt="<%= t(".cover_alt") %>" style="display:block; width:100%; max-width:496px; height:auto; border:0; border-radius:10px; color:#ffd470; font-size:24px; font-weight:900; line-height:2;">
+      </a>
+    </td>
+  </tr>
+</table>
+
+<h1 style="margin:0 0 16px; font-size:26px; line-height:1.25; color:#101828;">🎆 <%= t(".new_year") %> 🥂</h1>
+<p style="margin:0 0 12px;"><%= t(".greeting", name: @personal[:first_name].presence || t(".there")) %></p>
+<%= simple_format sections["email_intro"], style: "margin:0 0 12px;" %>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+  <tr>
+    <td align="center" bgcolor="#fff1f2" style="padding:20px 16px; background-color:#fff1f2; border-radius:10px; font-size:19px; line-height:1.4; font-weight:800; color:#86000d;">
+      <div style="font-size:13px; font-weight:400; color:#6a7282;"><%= t(".on_your_profile") %></div>
+      <%= @personal[:recap_line] %>
+    </td>
+  </tr>
+</table>
+<%= render "mailer/button", url: @personal[:profile_url], label: t(".see_your_stats") %>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb;">
+  <tr>
+    <% %w[members merged_prs stars_gained].each do |key| %>
+      <td width="33%" align="center" valign="top" style="padding:20px 4px;">
+        <div style="font-size:30px; line-height:1.1; font-weight:900; color:#e7000b;"><%= number_with_delimiter(@issue.figures[key]) %></div>
+        <div style="font-size:12px; line-height:1.4; color:#6a7282;"><%= t(".figures.#{key}") %></div>
+      </td>
+    <% end %>
+  </tr>
+</table>
+
+<p style="margin:0 0 6px; font-size:13px; color:#6a7282;"><%= t(".all_time") %></p>
+<% Issue::PEOPLE_RANKINGS.each do |ranking| %>
+  <% row = @issue.people_rows(ranking, limit: 1).first %>
+  <% if row %>
+    <p style="margin:0 0 6px;"><%= t("users.awards.#{ranking}") %>: <a href="<%= Issue.site_url("/#{'community/' unless Rails.env.production?}#{row.user.to_param}") %>" style="color:#e7000b; font-weight:700; text-decoration:none;"><%= row.user.display_name %></a></p>
+  <% end %>
+<% end %>
+
+<%= render "mailer/button", url: @issue.article_url, label: t(".read") %>
+<%= simple_format sections["email_signoff"], style: "margin:0 0 12px;" %>
+<p style="margin:24px 0 0; font-size:13px; color:#6a7282;"><%= t(".why") %></p>

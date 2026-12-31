@@ -23,6 +23,18 @@ class UsersStandingsTest < ActionDispatch::IntegrationTest
     assert_select "[data-standing=creators] a[href=?]", users_path(sort: "creators")
   end
 
+  test "the best places come first, equal ones in the order of the rankings" do
+    get user_path(@user)
+
+    rankings = css_select(".profile-standings").first.css("[data-standing]").map { _1["data-standing"] }
+    standings = @user.standings
+
+    assert_equal standings.map(&:ranking), rankings
+    assert_equal standings.map(&:place).sort, standings.map(&:place)
+    assert_equal "creators", standings.last.ranking # the only 2nd place
+    assert_equal %w[most_trending contributions], standings.map(&:ranking) & %w[most_trending contributions]
+  end
+
   test "equal numbers share a place" do
     get user_path(@tied)
 
