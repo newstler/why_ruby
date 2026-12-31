@@ -66,7 +66,7 @@
     <!-- Pagination for other country users (hidden, used for infinite scroll) -->
     <div id="other-infinite-scroll-pagination" data-infinite-scroll-target="pagination" class="hidden">
       <% if other_country_users.total_pages > 1 && !other_country_users.last_page? %>
-        <%= link_to "Next", community_index_path(other_page: other_country_users.next_page, page: params[:page], sort: sort, dir: dir, location: filter_location, company: filter_company), rel: "next" %>
+        <%= link_to "Next", community_index_path(other_page: other_country_users.next_page, page: params[:page], sort: sort, location: filter_location, company: filter_company), rel: "next" %>
       <% end %>
     </div>
 

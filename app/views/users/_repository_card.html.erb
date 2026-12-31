@@ -1,0 +1,44 @@
+<%#
+  Frame shared by project and contribution cards: title and stars, description, metadata.
+  Render as a layout; the block fills the footer. The title's link covers the whole card.
+  Locals:
+    - url: the repository on GitHub
+    - title: repository name, may contain markup
+    - stars: the repository's stars
+    - description: may be blank
+    - gained: stars gained since yesterday (optional)
+    - hidden: greys the card out, leaving the button in colour (optional)
+    - action: button shown beside the title (optional)
+%>
+<% grey = ("grayscale" if local_assigns[:hidden]) %>
+<div class="group">
+  <article class="relative overflow-hidden bg-white border border-gray-200 rounded-xl shadow-sm transition duration-200 group-hover:border-red-300 group-hover:shadow-lg">
+    <header class="flex items-start justify-between gap-6 px-5 py-4 border-b border-gray-200">
+      <div class="flex items-center gap-2 min-w-0">
+        <h3 class="min-w-0 break-words text-lg leading-snug font-bold text-gray-900 group-hover:text-red-600 transition-colors <%= grey %>">
+          <%= link_to title, safe_external_url(url), target: "_blank", rel: "noopener", class: "after:absolute after:inset-0" %>
+        </h3>
+        <% if local_assigns[:action] %>
+          <div class="relative z-10 flex-shrink-0"><%= local_assigns[:action] %></div>
+        <% end %>
+      </div>
+      <% if stars > 0 %>
+        <div class="flex-shrink-0 <%= grey %>">
+          <%= render "shared/star_rating", count: number_with_delimiter(stars), gained: local_assigns[:gained] || 0 %>
+        </div>
+      <% end %>
+    </header>
+
+    <div class="px-5 py-4 <%= grey %>">
+      <% if description.present? %>
+        <p class="text-sm leading-relaxed text-gray-600 break-words"><%= description %></p>
+      <% else %>
+        <p class="text-sm text-gray-400"><%= t("users.repository_tile.no_description") %></p>
+      <% end %>
+    </div>
+
+    <footer class="px-5 py-3 space-y-2.5 bg-gray-50 border-t border-gray-200 text-xs text-gray-500 <%= grey %>">
+      <%= yield %>
+    </footer>
+  </article>
+</div>

@@ -68,7 +68,7 @@
   <%= turbo_stream.replace "other-infinite-scroll-pagination" do %>
     <div id="other-infinite-scroll-pagination" data-infinite-scroll-target="pagination" class="hidden">
       <% if @other_country_users.total_pages > 1 && !@other_country_users.last_page? %>
-        <%= link_to "Next", community_index_path(other_page: @other_country_users.next_page, page: params[:page], sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **bounds_params), rel: "next" %>
+        <%= link_to "Next", community_index_path(other_page: @other_country_users.next_page, page: params[:page], sort: @sort, location: @filter_location, company: @filter_company, **bounds_params), rel: "next" %>
       <% end %>
     </div>
   <% end %>
@@ -146,7 +146,7 @@
   <%= turbo_stream.replace "infinite-scroll-pagination" do %>
     <div id="infinite-scroll-pagination" data-infinite-scroll-target="pagination" class="hidden">
       <% if @users.total_pages > 1 && !@users.last_page? %>
-        <%= link_to "Next", community_index_path(page: @users.next_page, sort: @sort, dir: @dir, location: @filter_location, company: @filter_company, **bounds_params), rel: "next" %>
+        <%= link_to "Next", community_index_path(page: @users.next_page, sort: @sort, location: @filter_location, company: @filter_company, open_to_work: @filter_open_to_work ? "1" : nil, **bounds_params), rel: "next" %>
       <% end %>
     </div>
   <% end %>
@@ -165,7 +165,6 @@
                  other_country_users: @other_country_users,
                  filter_country_code: @filter_country_code,
                  sort: @sort,
-                 dir: @dir,
                  filter_location: @filter_location,
                  filter_company: @filter_company %>
     <% end %>

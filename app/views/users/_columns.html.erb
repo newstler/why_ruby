@@ -1,0 +1,22 @@
+<%#
+  Cards dealt into columns left to right, as on the home page, so each is only as tall as its
+  content and the gap below it is always the same. Render as a layout; the block draws one item.
+  Locals:
+    - items: in display order
+%>
+<% [ [ 3, "hidden lg:flex" ], [ 2, "hidden md:flex lg:hidden" ] ].each do |count, visibility| %>
+  <div class="<%= visibility %> gap-6">
+    <% distribute_to_columns(items, num_columns: count).each do |column| %>
+      <div class="flex-1 min-w-0 space-y-6">
+        <% column.each do |item| %>
+          <%= yield item %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+<div class="md:hidden space-y-6" data-single-column>
+  <% items.each do |item| %>
+    <%= yield item %>
+  <% end %>
+</div>

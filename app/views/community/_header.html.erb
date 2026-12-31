@@ -1,0 +1,86 @@
+<%#
+  Headline, filters and award rows of the community front page.
+  Locals:
+    - count: how many are listed
+    - noun: what they are
+    - awards: partial with the view's award rows, which also sort it
+%>
+<% bounds_params = @bounds || {} %>
+
+<%# The account spot at the right of the page header: your avatar, or the way to get one.
+    Narrower screens have no room for the button there and keep it beside the count. %>
+<% content_for :header_aside do %>
+  <% if user_signed_in? %>
+    <%= link_to community_user_url(current_user), class: "group", data: { turbo_frame: "_top" } do %>
+      <%= render "shared/gem_avatar", user: current_user, size: "w-9 h-8 sm:w-12 sm:h-[43px]", badge_size: "tiny", thick_border: true %>
+    <% end %>
+  <% else %>
+    <%= button_to t(".join"), github_auth_with_return_path, method: :post, data: { turbo: false }, form_class: "hidden lg:block", class: "px-5 py-2 text-lg font-bold rounded-xl text-white bg-red-600 hover:bg-red-700 cursor-pointer transition-colors shadow-sm" %>
+  <% end %>
+<% end %>
+  <!-- Sticky Header (positioned below main nav) - sticky on wide screens only, where it stays short. The columns are those of the cards below -->
+  <div class="sticky-desktop top-32 z-40 -mx-4 px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 pt-10 -mt-10 pb-12 md:bg-gradient-to-b md:from-gray-50 md:from-85% md:to-transparent">
+    <div class="lg:grid lg:grid-cols-3 lg:gap-6 lg:items-start w-full">
+      <div class="min-w-0">
+        <div class="flex items-center gap-3 md:gap-4 mb-3">
+          <% unless user_signed_in? %>
+            <%= button_to t(".join"), github_auth_with_return_path, method: :post, data: { turbo: false }, form_class: "lg:hidden", class: "px-6 py-3 text-2xl md:text-3xl font-bold rounded-xl text-white bg-red-600 hover:bg-red-700 cursor-pointer transition-colors shadow-sm" %>
+          <% end %>
+          <div class="flex items-baseline gap-3 md:gap-4">
+            <span class="text-5xl md:text-6xl lg:text-5xl xl:text-7xl font-black text-red-600 tabular-nums"><%= number_with_delimiter(count) %></span>
+            <div class="relative">
+              <%# Out of the flow, so that the noun keeps its baseline with the count. %>
+              <%= link_to t(".show_#{@listing == :projects ? "users" : "projects"}"), community_switch_path, class: "absolute bottom-full left-0 -mb-2 md:-mb-1.5 lg:-mb-0.5 whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-400 hover:bg-red-100 hover:text-red-700 transition-colors", data: { turbo_frame: "_top" } %>
+              <h1 class="text-2xl md:text-3xl lg:text-2xl xl:text-4xl font-bold text-gray-900"><%= noun %></h1>
+            </div>
+          </div>
+        </div>
+        <%# The switch is part of the sentence, so that it follows the last word wherever the text wraps.
+            Switch and label are centred on each other, and raised together to the middle of the capitals. %>
+        <p data-subtitle class="text-lg md:text-xl lg:text-sm xl:text-xl text-gray-500 max-w-2xl">
+            <% if @filter_location.present? %>
+              <% location_display = @filter_location.match?(/\A[A-Z]{2}\z/) ? country_name(@filter_location) : @filter_location.sub(/, ([A-Z]{2})$/) { ", #{country_name(Regexp.last_match(1))}" } %>
+              from <%= location_display %><%= link_to community_listing_path(company: @filter_company, sort: @sort, open_to_work: @filter_open_to_work ? "1" : nil), class: "inline-flex items-center justify-center w-5 h-5 ml-1.5 rounded-full bg-gray-200 text-gray-400 hover:bg-red-100 hover:text-red-500 transition-colors align-text-bottom", onclick: "window.dispatchEvent(new CustomEvent('map:reset'))" do %><%= inline_svg_tag "x-mark.svg", class: "w-2.5 h-2.5" %><% end %>
+            <% elsif @filter_company.present? %>
+              working at <%= linkify_company(@filter_company) %><%= link_to community_listing_path(location: @filter_location, sort: @sort, open_to_work: @filter_open_to_work ? "1" : nil), class: "inline-flex items-center justify-center w-5 h-5 ml-1.5 rounded-full bg-gray-200 text-gray-400 hover:bg-red-100 hover:text-red-500 transition-colors align-text-bottom", onclick: "window.dispatchEvent(new CustomEvent('map:reset'))" do %><%= inline_svg_tag "x-mark.svg", class: "w-2.5 h-2.5" %><% end %>
+            <% elsif @bounds.present? %>
+              from this area
+            <% else %>
+              from around the world
+            <% end %>
+            <% unless user_signed_in? || @filter_location.present? || @filter_company.present? %>
+              <% if @listing == :projects %>
+                <%= t(".built_with") %>
+              <% else %>
+                <%= t('users.index.passionate', count: count) %>
+              <% end %>
+              <%= link_to "Why Ruby?", cross_domain_url(:primary, "/"), class: "text-gray-700 underline decoration-gray-300 hover:decoration-red-500 hover:text-red-600 transition-colors whitespace-nowrap", data: { turbo_frame: "_top" } %>
+            <% end %>
+          <% if @listing == :people %>
+        <%= link_to community_listing_path(
+              open_to_work: @filter_open_to_work ? nil : "1",
+              sort: @sort,
+              location: @filter_location, company: @filter_company,
+              **bounds_params
+            ),
+            class: "relative -top-0.5 inline-flex items-baseline gap-2 ml-2 align-baseline whitespace-nowrap",
+            data: { turbo_frame: "community-content" } do %>
+          <span class="relative inline-flex self-center h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out <%= @filter_open_to_work ? 'bg-red-600' : 'bg-gray-400' %>">
+            <span aria-hidden="true" class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out <%= @filter_open_to_work ? 'translate-x-[1rem]' : 'translate-x-0' %>"></span>
+          </span>
+          <span class="text-sm font-medium <%= @filter_open_to_work ? 'text-gray-700' : 'text-gray-400' %>">Open to work</span>
+        <% end %>
+      <% end %>
+        </p>
+        <% if user_signed_in? && !current_user.testimonial&.published? %>
+          <p class="hidden md:block text-xs text-gray-400 mt-2"><%= link_to "Share why you love Ruby", community_user_url(current_user), class: "underline decoration-gray-300 hover:decoration-red-500 hover:text-red-600 transition-colors", data: { turbo_frame: "_top" } %><br>and get featured on&nbsp;<%= link_to "Why Ruby?", cross_domain_url(:primary, "/"), class: "underline decoration-gray-300 hover:decoration-red-500 hover:text-red-600 transition-colors whitespace-nowrap", data: { turbo_frame: "_top" } %></p>
+        <% end %>
+      </div>
+
+      <%# Developers' eight awards take two columns, projects' five the last one. A row with an avatar
+          sits higher than one without, so each is nudged level with the count. %>
+      <div class="mt-6 min-w-0 <%= @listing == :people ? "lg:col-span-2 lg:mt-0.5 xl:mt-2.5" : "lg:col-start-3 lg:mt-0.5" %>">
+        <%= render awards %>
+      </div>
+    </div>
+  </div>

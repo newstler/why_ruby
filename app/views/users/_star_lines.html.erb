@@ -1,0 +1,9 @@
+<%#
+  Stars earned per day by a person's own projects and by their contributions, on one plot.
+  Locals:
+    - trend: a User::StarTrending::Trend, or nil
+%>
+<% if trend && (trend.own.any?(&:positive?) || trend.contributed.any?(&:positive?)) %>
+  <%# Above the card-wide link, so that days can be pointed at %>
+  <div class="relative z-10"><%= star_trend_chart(trend) %></div>
+<% end %>

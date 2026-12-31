@@ -26,7 +26,7 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
         status: 200,
         body: {
           data: {
-            user_0: { login: "octocat", name: "The Octocat", email: nil, bio: nil, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
+            user_0: { login: "octocat", databaseId: 900001, name: "The Octocat", email: nil, bio: nil, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
             repos_0: { nodes: [] }
           }
         }.to_json
@@ -159,7 +159,92 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
     assert_nil user.email
   end
 
+  test "batch_sync_github_data! follows every page of repositories" do
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile, repos_0: repository_page("one", cursor: "next")))
+      .then.to_return(graphql_response(repos: repository_page("two")))
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:updated], result[:errors].inspect
+    assert_equal %w[one two], @user.projects.active.where(name: %w[one two]).pluck(:name).sort
+    assert_requested :post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT, times: 2
+  end
+
+  test "batch_sync_github_data! archives nothing when a later page fails" do
+    before = @user.projects.active.pluck(:id).sort
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile, repos_0: repository_page("one", cursor: "next")))
+      .then.to_return(status: 401, body: "")
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:failed]
+    assert_equal before, @user.projects.active.pluck(:id).sort
+  end
+
+  test "sync_github_data_from_oauth! reads every page of repositories" do
+    repo = ->(name) { { name:, html_url: "https://github.com/octocat/#{name}", language: "Ruby", stargazers_count: 1 } }
+    stub_request(:get, /users\/octocat\/repos.*[?&]page=1\b/).to_return(body: Array.new(100) { repo.call("r#{_1}") }.to_json)
+    stub_request(:get, /users\/octocat\/repos.*[?&]page=2\b/).to_return(body: [ repo.call("last") ].to_json)
+
+    @user.sync_github_data_from_oauth!(oauth_data(email: nil))
+
+    assert_equal 101, @user.reload.github_repos_count
+  end
+
+  test "sign-in keeps archived and non-Ruby repositories out of the projects" do
+    old = @user.projects.create!(name: "old", github_url: "https://github.com/octocat/old", archived: true)
+    repo = ->(name, language: "Ruby", archived: false) do
+      { name:, language:, archived:, fork: false, description: "Rails things", stargazers_count: 1,
+        html_url: "https://github.com/octocat/#{name}", forks_count: 0, size: 1, topics: [], pushed_at: nil }
+    end
+    stub_request(:get, /api\.github\.com\/users/).to_return(status: 200, body: [
+      repo.("live"), repo.("old", archived: true), repo.("ancient", archived: true), repo.("rails-ui", language: "CSS")
+    ].to_json)
+
+    @user.sync_github_data_from_oauth!(oauth_data(email: nil))
+
+    assert old.reload.archived
+    assert_equal [ "live" ], @user.projects.active.where(name: %w[live old ancient rails-ui]).pluck(:name)
+  end
+
+  test "batch_sync_github_data! reports network failures instead of raising" do
+    [ Errno::ETIMEDOUT, Errno::ENETUNREACH, Errno::EHOSTUNREACH, Net::HTTPBadResponse ].each do |error|
+      stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT).to_raise(error)
+
+      result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+      assert_equal 1, result[:failed], error.name
+      assert_match error.name, result[:errors].first
+    end
+  end
+
+  test "batch_sync_github_data! leaves a member alone when their login belongs to another account" do
+    stub_request(:post, User::GithubSyncable::GITHUB_GRAPHQL_ENDPOINT)
+      .to_return(graphql_response(user_0: profile.merge(databaseId: 999, name: "Stranger"), repos_0: repository_page("theirs")))
+
+    result = User.batch_sync_github_data!([ @user ], api_token: "token")
+
+    assert_equal 1, result[:failed]
+    assert_not_equal "Stranger", @user.reload.name
+    assert_not @user.projects.exists?(name: "theirs")
+  end
+
   private
+
+  def profile
+    { login: "octocat", databaseId: 900001, name: "The Octocat", email: nil, avatarUrl: "https://example.com/a.png" }
+  end
+
+  def repository_page(name, cursor: nil)
+    { pageInfo: { hasNextPage: cursor.present?, endCursor: cursor },
+      nodes: [ { name:, url: "https://github.com/octocat/#{name}", stargazerCount: 1 } ] }
+  end
+
+  def graphql_response(data)
+    { status: 200, body: { data: }.to_json }
+  end
 
   def oauth_data(email:)
     OmniAuth::AuthHash.new(
@@ -174,7 +259,7 @@ class User::GithubSyncableTest < ActiveSupport::TestCase
       status: 200,
       body: {
         data: {
-          user_0: { login: "octocat", name: "The Octocat", email: email, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
+          user_0: { login: "octocat", databaseId: 900001, name: "The Octocat", email: email, bio: bio, company: nil, websiteUrl: nil, twitterUsername: nil, location: nil, avatarUrl: "https://example.com/a.png" },
           repos_0: { nodes: [] }
         }
       }.to_json

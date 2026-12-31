@@ -48,15 +48,14 @@ ignore_unused:
   - 'meta.*'
   # WhyRuby: shared YAML anchors referenced throughout
   - 'shared.*'
-  # WhyRuby: sort labels used dynamically in users/index
-  - 'users.index.sort.*'
-  - 'users.index.sort_label'
   - 'users.index.title'
   - 'users.index.description'
   - 'users.index.join'
   - 'users.index.join_suffix'
   - 'users.index.keywords'
   - 'users.repository_tile.*'
+  # WhyRuby: keys built from the view or sort key
+  - 'community.header.show_*'
   # WhyRuby: auth and controller messages
   - 'auth.*'
   - 'controllers.*'

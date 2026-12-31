@@ -12,6 +12,7 @@ class Team < ApplicationRecord
   has_many :team_languages, dependent: :destroy
   has_many :languages, through: :team_languages
   has_many :articles, dependent: :destroy
+  belongs_to :personal_owner, class_name: "User", optional: true, inverse_of: :personal_team
 
   attribute :remove_logo, :boolean, default: false
   after_save :purge_logo, if: :remove_logo
@@ -40,12 +41,36 @@ class Team < ApplicationRecord
 
       team
     else
-      # No company — create a personal team
-      team = Team.create!(name: "#{user.display_name}'s Team")
-      team.memberships.create!(user: user, role: "owner")
-      team
+      personal_team_for!(user)
     end
   end
+
+  # The team of someone without a company. Every sync asks for it, so it is made once.
+  def self.personal_team_for!(user)
+    team = user.personal_team || adopted_personal_team(user) || create_personal_team!(user)
+    team.memberships.find_or_create_by!(user: user) { _1.role = "owner" }
+    team
+  end
+
+  # A team made before owners were recorded, recognised by its name.
+  def self.adopted_personal_team(user)
+    names = personal_team_names(user)
+    own = user.memberships.where(role: "owner").joins(:team)
+      .find_by(teams: { name: names, personal_owner_id: nil })
+    own&.team&.tap { _1.update!(personal_owner: user) }
+  end
+
+  def self.create_personal_team!(user)
+    names = personal_team_names(user)
+    name = names.find { |candidate| !Team.exists?(name: candidate) } || names.last
+    Team.create!(name: name, personal_owner: user)
+  end
+
+  def self.personal_team_names(user)
+    name = "#{user.display_name}'s Team"
+    [ name, "#{name} (#{user.username})" ]
+  end
+  private_class_method :personal_team_for!, :adopted_personal_team, :create_personal_team!, :personal_team_names
 
   def total_chat_cost
     chats.sum(:total_cost)

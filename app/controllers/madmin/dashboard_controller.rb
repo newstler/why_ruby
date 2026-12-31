@@ -76,7 +76,7 @@ module Madmin
                          .group("date(created_at)").sum(:cost)
 
       {
-        labels: dates.map { |d| d.strftime("%b %d") },
+        labels: dates.map { |d| d.strftime("%B %d") },
         cost: dates.map { |d| (cost_sums[d.to_s] || 0).to_f }
       }
     end

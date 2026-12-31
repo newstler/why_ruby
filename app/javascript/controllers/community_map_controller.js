@@ -7,7 +7,10 @@ export default class extends Controller {
   static values = {
     dataUrl: String,
     cartoApiKey: { type: String, default: "" },
-    fitBounds: { type: Object, default: {} }
+    fitBounds: { type: Object, default: {} },
+    area: { type: Object, default: {} },
+    contentUrl: String,
+    view: { type: String, default: "people" }
   }
 
   connect() {
@@ -164,7 +167,8 @@ export default class extends Controller {
     const location = params.get("location")
     const openToWork = params.get("open_to_work")
 
-    let filtered = users
+    // The projects view shows only people with a listed project.
+    let filtered = this.viewValue === "projects" ? users.filter(u => u.has_projects) : users
     if (company) {
       const tokens = company.trim().split(/\s+/)
       if (tokens.length > 1) {
@@ -180,7 +184,7 @@ export default class extends Controller {
         filtered = filtered.filter(u => u.normalized_location === location || (u.normalized_location && u.normalized_location.endsWith(`, ${location}`)))
       }
     }
-    if (openToWork === "1") {
+    if (openToWork === "1" && this.viewValue !== "projects") {
       filtered = filtered.filter(u => u.open_to_work)
     }
     return filtered
@@ -212,16 +216,29 @@ export default class extends Controller {
 
     if (!this.initialFitDone) {
       this.initialFitDone = true
-      const fb = this.fitBoundsValue
-      if (fb && fb.south != null) {
-        this.map.fitBounds(
-          [[fb.south, fb.west], [fb.north, fb.east]],
-          { padding: [40, 40], maxZoom: 10 }
-        )
-      }
+      this.fitInitialView()
     }
 
     this.readyForBoundsUpdate = true
+  }
+
+  // Opens on the map area being listed, as after switching between people and
+  // projects, or else around the filtered location.
+  fitInitialView() {
+    const area = this.areaValue
+    if (area.south != null) {
+      const east = area.west > area.east ? area.east + 360 : area.east
+      this.map.fitBounds([[area.south, area.west], [area.north, east]], { animate: false })
+      return
+    }
+
+    const fb = this.fitBoundsValue
+    if (fb.south != null) {
+      this.map.fitBounds(
+        [[fb.south, fb.west], [fb.north, fb.east]],
+        { padding: [40, 40], maxZoom: 10, animate: false }
+      )
+    }
   }
 
   buildMarkerHtml(user) {
@@ -267,7 +284,7 @@ export default class extends Controller {
     const frame = document.getElementById("community-content")
     if (!frame) return
 
-    const baseUrl = this.contentBaseUrl()
+    const baseUrl = this.contentUrlValue
 
     // Preserve current sort/filter params from frame's last navigation or page URL
     const currentSrc = frame.getAttribute("src")
@@ -295,11 +312,6 @@ export default class extends Controller {
 
     const query = params.toString()
     frame.src = query ? `${baseUrl}?${query}` : baseUrl
-  }
-
-  contentBaseUrl() {
-    const url = this.dataUrlValue.replace("/map_data", "")
-    return url || "/"
   }
 
   hideLoading() {

@@ -74,7 +74,7 @@
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400">Visible</span>
             <% end %>
           </td>
-          <td class="text-sm whitespace-nowrap"><%= record.pushed_at&.strftime("%-d %b %Y") || "-" %></td>
+          <td class="text-sm whitespace-nowrap"><%= record.pushed_at&.strftime("%-d %B %Y") || "-" %></td>
         </tr>
       <% end %>
     </tbody>

@@ -1,0 +1,16 @@
+popular_gem:
+  id: "01961a2a-c0de-7000-8000-000000000301"
+  github_id: "R_popular"
+  name_with_owner: "bigorg/popular-gem"
+  description: "A popular gem"
+  language: "Ruby"
+  stars: 1000
+  merged_prs_count: 200
+
+small_gem:
+  id: "01961a2a-c0de-7000-8000-000000000302"
+  github_id: "R_small"
+  name_with_owner: "someone/small-gem"
+  language: "Ruby"
+  stars: 10
+  merged_prs_count: 4

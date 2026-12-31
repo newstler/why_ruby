@@ -1,0 +1,11 @@
+<%#
+  The star total beside the name on narrow screens, for Turbo Stream updates
+  Locals:
+    - user: the user to display stars for
+%>
+<span class="profile-stars-mobile">
+  <% total_stars = user.total_stars %>
+  <% if total_stars > 0 %>
+    <%= render "shared/star_rating", count: total_stars, gained: user.total_stars_gained, size: :header %>
+  <% end %>
+</span>

@@ -16,6 +16,11 @@ development:
     queue: default
     schedule: every day at 2am
     description: "Update GitHub profile and repository data for all users"
+  update_contributions:
+    class: UpdateContributionsJob
+    queue: default
+    schedule: every day at 3am
+    description: "Fetch merged pull requests and rescore contributions"
 
 production:
   update_github_data:
@@ -23,3 +28,8 @@ production:
     queue: default
     schedule: every day at 2am
     description: "Update GitHub profile and repository data for all users"
+  update_contributions:
+    class: UpdateContributionsJob
+    queue: default
+    schedule: every day at 3am
+    description: "Fetch merged pull requests and rescore contributions"

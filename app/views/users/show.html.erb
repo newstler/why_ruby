@@ -3,6 +3,10 @@
 
 <%= render "users/community_nav" %>
 
+<% if current_user == @user %>
+  <% content_for :header_aside, render("users/settings_menu", user: @user) %>
+<% end %>
+
 <%# Override meta tags for this user profile %>
 <% content_for :head do %>
   <!-- SEO Meta Tags -->
@@ -44,11 +48,11 @@
         <div class="flex items-start gap-6">
           <%= render "users/profile_avatar", user: @user, wrapper_id: "profile_avatar_desktop", size: "w-36 h-[130px]", text_size: "text-5xl" %>
 
-          <% total_stars = @user.total_github_stars.to_i %>
-          <div class="flex flex-col flex-1">
-            <!-- First line: Name, social links, and stars -->
-            <div class="flex items-baseline justify-between gap-3 mb-2">
-              <div class="flex items-baseline gap-3">
+          <% total_stars = @user.total_stars %>
+          <div class="flex items-start flex-1 gap-6 min-w-0">
+            <div class="flex flex-col flex-1 min-w-0">
+              <!-- First line: Name and social links -->
+              <div class="flex items-baseline gap-3 mb-2">
                 <h1 class="text-4xl font-black text-gray-900"><%= @user.display_name %></h1>
 
                 <!-- Social Links -->
@@ -74,12 +78,9 @@
                   </div>
                 <% end %>
               </div>
-              <%= render "users/profile_stars", user: @user %>
-            </div>
 
-            <!-- Bio, Company/Location + Settings -->
-            <div class="flex items-start gap-3">
-              <div class="flex-1 min-w-0">
+              <!-- Bio, Company/Location -->
+              <div>
                 <% if @user.bio.present? %>
                   <p class="text-gray-700 mb-2 lg:max-w-[66%]"<% if current_user == @user %> title="To update your bio, company, location or contacts, edit them on GitHub — changes sync here automatically within a day."<% end %>><%= sanitize(@user.bio_html.presence || linkify_bio(@user.bio), tags: %w[a], attributes: %w[href target rel class]) %></p>
                 <% end %>
@@ -98,18 +99,13 @@
                   <% end %>
                 </div>
               </div>
-              <% if current_user == @user %>
-                <div class="relative flex-shrink-0" data-controller="dropdown">
-                  <button type="button" class="flex items-center gap-x-2 text-sm rounded-full cursor-pointer bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 px-3 py-2" data-action="click->dropdown#toggle click@window->dropdown#hide">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-                    <span class="text-gray-700 font-medium">Settings</span>
-                    <%= inline_svg_tag "chevron-down.svg", class: "h-5 w-5 text-gray-400" %>
-                  </button>
-                  <div class="hidden absolute z-50 mt-2 right-0 origin-top-right w-56 rounded-md bg-white shadow-lg ring-1 ring-black/5 p-3" data-dropdown-target="menu">
-                    <%= render "users/profile_settings", user: @user, wrapper_id: "profile_settings_desktop" %>
-                  </div>
-                </div>
-              <% end %>
+            </div>
+
+            <%# Its own column, so that the chart under the total doesn't push the bio down %>
+            <div class="<%= class_names("flex flex-col items-end flex-shrink-0 gap-2", "w-56 lg:w-80": total_stars > 0 || @user.standings.any?) %>">
+              <%= render "users/profile_stars", user: @user %>
+              <div class="w-full"><%= render "users/profile_trend", trend: @star_trend %></div>
+              <div class="w-full"><%= render "users/standings", user: @user %></div>
             </div>
           </div>
         </div>
@@ -126,15 +122,7 @@
               <!-- Name and stars row -->
               <div class="flex items-baseline justify-between gap-2 mb-1">
                 <h1 class="text-3xl font-bold text-gray-900"><%= @user.display_name %></h1>
-                <% if total_stars > 0 %>
-                  <span class="relative flex items-center text-amber-500 whitespace-nowrap flex-shrink-0">
-                    <%= inline_svg_tag "star.svg", class: "w-5 h-5 mr-1" %>
-                    <span class="font-bold text-gray-600 text-lg"><%= total_stars %></span>
-                    <% if @user.stars_gained.to_i > 0 %>
-                      <span class="absolute -top-2.5 -right-2 bg-green-500 text-white text-[10px] font-bold rounded-full px-1 min-w-[18px] text-center leading-[18px] shadow-sm" title="Stars gained since yesterday">+<%= @user.stars_gained %></span>
-                    <% end %>
-                  </span>
-                <% end %>
+                <%= render "users/profile_stars_mobile", user: @user %>
               </div>
 
               <!-- Social Links -->
@@ -161,7 +149,12 @@
               <% end %>
             </div>
           </div>
-          
+
+          <div class="mb-4">
+            <%= render "users/profile_trend", trend: @star_trend %>
+            <div class="mt-2"><%= render "users/standings", user: @user %></div>
+          </div>
+
           <!-- Bio -->
           <% if @user.bio.present? %>
             <p class="text-gray-700 mb-3"<% if current_user == @user %> title="To update your bio, company, location or contacts, edit them on GitHub — changes sync here automatically within a day."<% end %>><%= sanitize(@user.bio_html.presence || linkify_bio(@user.bio), tags: %w[a], attributes: %w[href target rel class]) %></p>
@@ -184,20 +177,6 @@
             <% end %>
           </div>
 
-          <% if current_user == @user %>
-            <div class="mt-4">
-              <div class="relative" data-controller="dropdown">
-                <button type="button" class="flex items-center gap-x-2 text-sm rounded-full cursor-pointer bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 px-3 py-2" data-action="click->dropdown#toggle click@window->dropdown#hide">
-                  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-                  <span class="text-gray-700 font-medium">Settings</span>
-                  <%= inline_svg_tag "chevron-down.svg", class: "h-5 w-5 text-gray-400" %>
-                </button>
-                <div class="hidden absolute z-50 mt-2 left-0 origin-top-left w-56 rounded-md bg-white shadow-lg ring-1 ring-black/5 p-3" data-dropdown-target="menu">
-                  <%= render "users/profile_settings", user: @user, wrapper_id: "profile_settings_mobile" %>
-                </div>
-              </div>
-            </div>
-          <% end %>
         </div>
       </div>
     </div>
@@ -217,12 +196,14 @@
     <% end %>
 
     <turbo-frame id="profile-tabs" target="_top" data-turbo-action="advance">
-    <div data-controller="tabs">
+    <%# A sorted list reloads the frame, so say which tab it belongs to %>
+    <div data-controller="tabs"<%= tag.attributes(data: { tabs_active_value: ("contributions" if params[:contribution_sort]) }) %>>
     <!-- Tab Navigation -->
     <% has_projects = @ruby_repos.any? || @hidden_repos.any? %>
     <% has_posts = @user.published_posts_count > 0 %>
     <% has_comments = @user.published_comments_count > 0 %>
-    <% if has_projects || has_posts || has_comments %>
+    <% has_contributions = @contributions.any? || @hidden_contributions.any? %>
+    <% if has_projects || has_contributions || has_posts || has_comments %>
     <div class="flex flex-col md:flex-row md:items-end md:justify-between mt-14">
     <nav class="flex flex-wrap gap-x-6 lg:gap-x-8 gap-y-2" aria-label="Tabs">
       <% if has_projects %>
@@ -236,6 +217,21 @@
         <span>Projects</span>
         <span id="projects_count" class="bg-gray-100 text-gray-700 px-2 lg:px-2.5 py-0.5 rounded-full text-xs lg:text-base font-semibold">
           <%= @ruby_repos.size %>
+        </span>
+      </a>
+      <% end %>
+
+      <% if has_contributions %>
+      <a href="#"
+         data-tabs-target="tab"
+         data-tabs-name="contributions"
+         data-action="click->tabs#switch"
+         class="text-gray-500 hover:text-gray-700 whitespace-nowrap py-3 lg:py-4 px-1 border-b-2 lg:border-b-4 border-transparent font-semibold text-base lg:text-2xl transition-all duration-200 flex items-center gap-2"
+         role="tab"
+         aria-selected="false">
+        <span><%= t("users.show.contributions_tab") %></span>
+        <span id="contributions_count" class="bg-gray-100 text-gray-700 px-2 lg:px-2.5 py-0.5 rounded-full text-xs lg:text-base font-semibold">
+          <%= @contributions.size %>
         </span>
       </a>
       <% end %>
@@ -272,62 +268,31 @@
     </nav>
 
     <% if has_projects && @ruby_repos.size > 1 %>
-      <%
-        project_sort_options = {
-          "fresh"    => { label: "Recently Active", reverse: "Least Recent" },
-          "trending" => { label: "Trending today",   reverse: "Least Trending" },
-          "stars"    => { label: "Top Stars",        reverse: "Fewest Stars" },
-          "az"       => { label: "A-Z",              reverse: "Z-A" }
-        }
-        # Button label shows current state
-        current_opt = project_sort_options[@project_sort] || project_sort_options["fresh"]
-        closed_label = if @project_sort == "az"
-          @project_dir == "asc" ? current_opt[:label] : current_opt[:reverse]
-        else
-          @project_dir == "asc" ? current_opt[:reverse] : current_opt[:label]
-        end
-      %>
-      <div data-tabs-target="tabExtra" data-tabs-name="projects" class="hidden mt-3 md:mt-0 md:mb-3">
-        <div class="relative" data-controller="dropdown">
-          <button type="button" class="flex items-center gap-x-2 text-sm rounded-full cursor-pointer bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 px-3 py-2" data-action="click->dropdown#toggle click@window->dropdown#hide">
-            <%= inline_svg_tag "sort.svg", class: "w-4 h-4 text-gray-400" %>
-            <span class="text-gray-700 font-medium"><%= closed_label %></span>
-            <%= inline_svg_tag "chevron-down.svg", class: "h-5 w-5 text-gray-400" %>
-          </button>
+      <%= render "users/sort_menu", user: @user, tab: "projects", prefix: "project",
+          listing: @project_listing %>
+    <% end %>
 
-          <div class="hidden absolute z-50 mt-2 w-48 divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black/5 focus:outline-none right-0 origin-top-right" data-dropdown-target="menu">
-            <div class="py-1">
-              <% project_sort_options.each do |key, opt| %>
-                <%
-                  is_current = (@project_sort == key)
-                  if is_current
-                    # Show opposite label; toggle direction
-                    menu_label = (@project_dir == "asc") ? opt[:label] : opt[:reverse]
-                    next_dir = (@project_dir == "asc") ? "desc" : "asc"
-                  else
-                    menu_label = opt[:label]
-                    next_dir = (key == "az") ? "asc" : "desc"
-                  end
-                %>
-                <%= link_to menu_label, community_user_path(@user, project_sort: key, project_dir: next_dir),
-                    class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 focus:bg-gray-100 focus:text-gray-900 focus:outline-none cursor-pointer",
-                    data: { turbo_frame: "profile-tabs" } %>
-              <% end %>
-            </div>
-          </div>
-        </div>
-      </div>
+    <% if @contributions.size > 1 %>
+      <%= render "users/sort_menu", user: @user, tab: "contributions", prefix: "contribution",
+          listing: @contribution_listing %>
     <% end %>
     </div>
     <% end %>
 
     <!-- Tab Panels -->
-    <% if has_projects || has_posts || has_comments %>
+    <% if has_projects || has_contributions || has_posts || has_comments %>
     <div class="mt-8">
       <!-- Projects Tab Panel -->
       <% if has_projects || @hidden_repos.any? %>
       <div data-tabs-target="panel" data-tabs-name="projects" role="tabpanel" class="hidden">
-        <%= render "users/projects_panel", ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, user: @user %>
+        <%= render "users/projects_panel", ruby_repos: @ruby_repos, hidden_repos: @hidden_repos, star_histories: @star_histories, user: @user %>
+      </div>
+      <% end %>
+
+      <!-- Contributions Tab Panel -->
+      <% if has_contributions %>
+      <div data-tabs-target="panel" data-tabs-name="contributions" role="tabpanel" class="hidden">
+        <%= render "users/contributions_panel", contributions: @contributions, hidden_contributions: @hidden_contributions, user: @user %>
       </div>
       <% end %>
 

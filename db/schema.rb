@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -107,6 +107,35 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["user_id"], name: "index_comments_on_user_id"
   end
 
+  create_table "contributed_repositories", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.boolean "available", default: true, null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.boolean "fork", default: false, null: false
+    t.string "github_id", null: false
+    t.string "language"
+    t.integer "merged_prs_count", default: 0, null: false
+    t.string "name_with_owner", null: false
+    t.datetime "refreshed_at"
+    t.integer "stars", default: 0, null: false
+    t.integer "trending_days_count", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_id"], name: "index_contributed_repositories_on_github_id", unique: true
+  end
+
+  create_table "contribution_snapshots", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "merged_prs_count", default: 0, null: false
+    t.date "recorded_on", null: false
+    t.integer "repos_count", default: 0, null: false
+    t.integer "score", default: 0, null: false
+    t.integer "score_today", default: 0, null: false
+    t.integer "stars", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["user_id", "recorded_on"], name: "index_contribution_snapshots_on_user_id_and_recorded_on", unique: true
+  end
+
   create_table "friendly_id_slugs", force: :cascade do |t|
     t.datetime "created_at"
     t.string "scope"
@@ -116,6 +145,15 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["slug", "sluggable_type", "scope"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type_and_scope", unique: true
     t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
     t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
+  end
+
+  create_table "hidden_contributions", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["contributed_repository_id"], name: "index_hidden_contributions_on_contributed_repository_id"
+    t.index ["user_id", "contributed_repository_id"], name: "idx_on_user_id_contributed_repository_id_2e437d148a", unique: true
   end
 
   create_table "languages", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
@@ -139,6 +177,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["team_id"], name: "index_memberships_on_team_id"
     t.index ["user_id", "team_id"], name: "index_memberships_on_user_id_and_team_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "merged_pull_requests", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "merged_at", null: false
+    t.integer "number", null: false
+    t.datetime "updated_at", null: false
+    t.string "user_id", null: false
+    t.index ["contributed_repository_id"], name: "index_merged_pull_requests_on_contributed_repository_id"
+    t.index ["user_id", "contributed_repository_id", "number"], name: "index_merged_pull_requests_uniqueness", unique: true
   end
 
   create_table "messages", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
@@ -260,6 +309,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.integer "size", default: 0, null: false
     t.integer "stars", default: 0, null: false
     t.json "topics", default: []
+    t.integer "trending_days_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "user_id", null: false
     t.index ["archived"], name: "index_projects_on_archived"
@@ -465,6 +515,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.index ["user_id"], name: "index_reports_on_user_id"
   end
 
+  create_table "repository_star_snapshots", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.string "contributed_repository_id", null: false
+    t.datetime "created_at", null: false
+    t.date "recorded_on", null: false
+    t.integer "stars", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["contributed_repository_id", "recorded_on"], name: "idx_on_contributed_repository_id_recorded_on_07b2ee4006", unique: true
+    t.index ["recorded_on"], name: "index_repository_star_snapshots_on_recorded_on"
+  end
+
   create_table "settings", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
     t.string "carto_api_key"
     t.datetime "created_at", null: false
@@ -529,12 +589,14 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.datetime "created_at", null: false
     t.datetime "current_period_ends_at"
     t.string "name", null: false
+    t.string "personal_owner_id"
     t.string "slug", null: false
     t.string "stripe_customer_id"
     t.string "stripe_subscription_id"
     t.string "subscription_status"
     t.datetime "updated_at", null: false
     t.index ["api_key"], name: "index_teams_on_api_key", unique: true
+    t.index ["personal_owner_id"], name: "index_teams_on_personal_owner_id", unique: true
     t.index ["slug"], name: "index_teams_on_slug", unique: true
     t.index ["stripe_customer_id"], name: "index_teams_on_stripe_customer_id", unique: true
     t.index ["stripe_subscription_id"], name: "index_teams_on_stripe_subscription_id", unique: true
@@ -579,6 +641,11 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.text "bio"
     t.text "bio_html"
     t.string "company"
+    t.integer "contributed_prs_count", default: 0, null: false
+    t.integer "contributed_repos_count", default: 0, null: false
+    t.integer "contribution_score", default: 0, null: false
+    t.integer "contribution_score_today", default: 0, null: false
+    t.datetime "contributions_synced_at"
     t.datetime "created_at", null: false
     t.string "cross_domain_token"
     t.datetime "cross_domain_token_expires_at"
@@ -607,6 +674,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
     t.integer "stars_gained", default: 0, null: false
     t.string "timezone"
     t.decimal "total_cost", precision: 12, scale: 6, default: "0.0", null: false
+    t.integer "trending_days_count", default: 0, null: false
     t.string "twitter"
     t.string "unconfirmed_email"
     t.boolean "unsubscribed_from_newsletter", default: false, null: false
@@ -631,9 +699,14 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
   add_foreign_key "chats", "users"
   add_foreign_key "comments", "posts"
   add_foreign_key "comments", "users"
+  add_foreign_key "contribution_snapshots", "users"
+  add_foreign_key "hidden_contributions", "contributed_repositories"
+  add_foreign_key "hidden_contributions", "users"
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"
+  add_foreign_key "merged_pull_requests", "contributed_repositories"
+  add_foreign_key "merged_pull_requests", "users"
   add_foreign_key "messages", "chats"
   add_foreign_key "messages", "models"
   add_foreign_key "posts", "categories"
@@ -649,8 +722,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_100000) do
   add_foreign_key "rails_error_dashboard_error_occurrences", "rails_error_dashboard_error_logs", column: "error_log_id"
   add_foreign_key "reports", "posts"
   add_foreign_key "reports", "users"
+  add_foreign_key "repository_star_snapshots", "contributed_repositories"
   add_foreign_key "star_snapshots", "projects"
   add_foreign_key "team_languages", "languages"
   add_foreign_key "team_languages", "teams"
+  add_foreign_key "teams", "users", column: "personal_owner_id"
   add_foreign_key "tool_calls", "messages"
 end

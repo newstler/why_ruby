@@ -11,6 +11,22 @@ en:
     default: Default
     sign_out: Sign Out
     untitled: Untitled
+  community:
+    awards:
+      days:
+        one: 1 day
+        other: "%{count} days"
+      people:
+        one: 1 person
+        other: "%{count} people"
+      pull_requests:
+        one: 1 PR
+        other: "%{formatted} PRs"
+    header:
+      built_with: built with Ruby.
+      join: Join
+      show_projects: Show Projects
+      show_users: Show Developers
   countries:
     AD: Andorra
     AE: United Arab Emirates
@@ -329,6 +345,27 @@ en:
         label: Tags
         placeholder: Type to search tags or create new ones (separate with commas)
         placeholder_with_tags: Add more tags...
+  projects:
+    awards:
+      contributors: Most contributors
+      most_trending: Most trending
+      recent: Recently active
+      stars: Most stars
+      trending: Trending today
+    card:
+      members: Members who own or contributed to it
+    index:
+      project_count:
+        one: project
+        other: projects
+      summary: Ruby projects built and contributed to by the Ruby community
+      title: "%{site} — Projects"
+    other_country:
+      from_elsewhere: from other parts of %{country}
+    pagination:
+      next: Next
+    section:
+      loading: Loading more...
   shared:
     community:
       description: Connect with %{count} passionate Ruby developers from around the
@@ -344,7 +381,27 @@ en:
       app_name: Why Ruby?
       apple_app_title: WhyRuby
       name: WhyRuby.info
+    star_rating:
+      gained: Stars gained since yesterday
   users:
+    awards:
+      contributions: Most contributions
+      contributions_today: Today's contributor
+      creators: Top creator
+      most_trending: Most trending
+      new: Newcomer
+      projects: Most projects
+      top: Top contributor
+      trending: Trending today
+    contribution_tile:
+      earned: Earned
+      explanation:
+        one: 1 star × %{mine} of %{total} merged PRs = %{points}
+        other: "%{stars} stars × %{mine} of %{total} merged PRs = %{points}"
+      hide: Hide contribution
+      less_than_one: less than 1
+      merged: "%{mine} of %{total} merged PRs"
+      show_again: Show contribution
     email_field:
       hint: We send the news here
       invalid: That doesn't look like an email address
@@ -367,40 +424,88 @@ en:
       join_suffix: "%{count} passionate Ruby developers from around the world and
         explore their projects, posts, and stories"
       keywords: ruby developers, ruby community, ruby programmers, rails developers
-      passionate_verb:
-        one: is
-        other: are
-      sort:
-        az: A–Z by name
-        az_reverse: Z–A by name
-        comments: Top comments
-        comments_reverse: Fewest comments
-        new: Newcomers
-        new_reverse: Old members
-        posts: Top posts
-        posts_reverse: Fewest posts
-        projects: Top projects
-        projects_reverse: Fewest projects
-        stars: Top stars
-        stars_reverse: Fewest stars
-        top: Top contributors
-        top_reverse: Least contributors
-        trending: Trending today
-        trending_reverse: Least trending
-      sort_label: Sort
+      passionate:
+        one: who is passionate about Ruby.
+        other: who are passionate about Ruby.
       title: Community
     repository_tile:
-      forks:
-        one: 1 fork
-        other: "%{count} forks"
-        zero: No forks
-      last_commit: Last commit %{time_ago} ago
+      heatmap:
+        one: 1 star gained in the last %{weeks} weeks
+        other: "%{count} stars gained in the last %{weeks} weeks"
+      heatmap_day:
+        one: "+1 star on %{date}"
+        other: "+%{stars} stars on %{date}"
+      heatmap_none: No new stars on %{date}
+      heatmap_untracked: "%{date}: not tracked yet"
+      hide: Hide repository
       no_description: No description provided
-      size: "%{size}"
+      show_again: Show repository
+    settings_menu:
+      label: Settings
     show:
+      contributions_tab: Contributions
+      hidden: Hidden
       no_ruby_projects: No Ruby projects found on GitHub.
       view_all_repositories: View all Ruby repositories on GitHub →
       view_github_profile: View GitHub profile →
+    sort_menu:
+      contributions:
+        az: A-Z
+        az_reverse: Z-A
+        prs: Most PRs
+        prs_reverse: Fewest PRs
+        recent: Recently Active
+        recent_reverse: Least Recent
+        repo_stars: Top Projects
+        repo_stars_reverse: Smallest Projects
+        stars: Top Contributions
+        stars_reverse: Smallest Contributions
+        trending: Trending today
+        trending_reverse: Least Trending
+      projects:
+        az: A-Z
+        az_reverse: Z-A
+        fresh: Recently Active
+        fresh_reverse: Least Recent
+        stars: Top Stars
+        stars_reverse: Fewest Stars
+        trending: Trending today
+        trending_reverse: Least Trending
+    standings:
+      led:
+        one: led 1 day
+        other: led %{count} days
+      titles:
+        contributions: Most contributions
+        creators: Top creators
+        most_trending: Most trending
+        projects: Most projects
+        top: Top contributors
+      trending_today: Trending today
+    user_tile:
+      comments:
+        one: Comment
+        other: Comments
+      contributions:
+        one: Contribution
+        other: Contributions
+      posts:
+        one: Post
+        other: Posts
+      projects:
+        one: Project
+        other: Projects
+      share:
+        contributed_projects:
+          one: 1 contributed project
+          other: "%{number} contributed projects"
+        projects:
+          one: 1 project
+          other: "%{number} projects"
+      trend:
+        contributed: contributed
+        label: Stars earned per day in the last %{weeks} weeks
+        own: own
   views:
     pagination:
       first: "&laquo; First"

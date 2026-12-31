@@ -1,0 +1,22 @@
+<%#
+  Repositories a user has merged pull requests in.
+  Locals:
+    - contributions: User::Contributing::Contribution objects, in display order
+    - hidden_contributions: the ones the user has hidden, empty for everybody else
+    - user: whose profile this is
+%>
+<div id="contributions_panel">
+  <%= render layout: "users/columns", locals: { items: contributions } do |contribution| %>
+    <%= render "users/contribution_tile", contribution: contribution, user: user, hidden: false %>
+  <% end %>
+
+  <% if hidden_contributions.any? %>
+    <div class="mt-12">
+      <h3 class="text-sm font-semibold text-gray-300 tracking-wide uppercase mb-6 text-center"><%= t("users.show.hidden") %></h3>
+
+      <%= render layout: "users/columns", locals: { items: hidden_contributions } do |contribution| %>
+        <%= render "users/contribution_tile", contribution: contribution, user: user, hidden: true %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

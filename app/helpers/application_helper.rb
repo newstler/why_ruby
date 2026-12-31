@@ -128,14 +128,6 @@ module ApplicationHelper
     time_ago_in_words(date) + " ago"
   end
 
-  def format_short_date(date)
-    if date.year == Date.current.year
-      date.strftime("%b %d")
-    else
-      date.strftime("%b %d, %Y")
-    end
-  end
-
   def post_link_url(post)
     if post.link?
       safe_external_url(post.url)
@@ -358,6 +350,30 @@ module ApplicationHelper
 
     query = params.compact.to_query
     query.present? ? "#{base_path}?#{query}" : base_path
+  end
+
+  def community_projects_path(params = {})
+    base_path = if Rails.env.production? && request.host == Rails.application.config.x.domains.community
+      "/projects"
+    else
+      "/community/projects"
+    end
+
+    query = params.compact.to_query
+    query.present? ? "#{base_path}?#{query}" : base_path
+  end
+
+  # The front page as it is showing now, people or projects.
+  def community_listing_path(params = {})
+    @listing == :projects ? community_projects_path(params) : community_index_path(params)
+  end
+
+  # The other of the two, with the same filters. Each sorts by its own things, so no sort.
+  def community_switch_path
+    filters = { location: @filter_location, company: @filter_company,
+      **(@bounds || {}) }
+
+    @listing == :projects ? community_index_path(filters) : community_projects_path(filters)
   end
 
   def community_user_url(user)

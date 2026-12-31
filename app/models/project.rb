@@ -18,15 +18,34 @@ class Project < ApplicationRecord
     val.is_a?(Array) ? val : (JSON.parse(val.to_s) rescue [])
   end
 
+  attr_writer :stars_gained
+
+  # Answers stars_gained for a whole list with one query.
+  def self.preload_stars_gained(projects)
+    pairs = StarSnapshot.latest_pairs(projects.map(&:id))
+    projects.each { _1.stars_gained = gain_between(pairs.fetch(_1.id, [])) }
+  end
+
+  # The gain between the latest two [date, stars] pairs, unless they are too far apart.
+  def self.gain_between(pairs)
+    (latest_on, latest), (previous_on, previous) = pairs
+    return 0 unless previous_on && latest_on - StarSnapshot::MAX_GAP <= previous_on
+    [ latest - previous, 0 ].max
+  end
+
   def stars_gained
-    snapshots = star_snapshots.recent.limit(2).pluck(:stars)
-    return 0 if snapshots.size < 2
-    [ snapshots.first - snapshots.last, 0 ].max
+    @stars_gained || self.class.gain_between(star_snapshots.recent.limit(2).pluck(:recorded_on, :stars))
+  end
+
+  def reload(...)
+    @stars_gained = nil
+    super
   end
 
   def record_snapshot!(force: false)
     snapshot = star_snapshots.find_or_initialize_by(recorded_on: Date.current)
     snapshot.update!(stars: stars) if snapshot.new_record? || force
+    @stars_gained = nil
     snapshot
   end
 end

@@ -6,7 +6,8 @@
 
 <%# Override header logo with custom text %>
 <% content_for :header_logo do %>
-  <%= link_to url, class: "group text-3xl [@media(min-width:640px)_and_(min-height:500px)]:text-5xl font-black text-red-600 whitespace-nowrap inline-flex items-center" do %>
+  <%# A signed-in person's avatar shares the row, which the logo must leave room for on small phones %>
+  <%= link_to url, class: class_names("group text-3xl [@media(min-width:640px)_and_(min-height:500px)]:text-5xl font-black text-red-600 whitespace-nowrap inline-flex items-center", "max-[429px]:text-2xl": user_signed_in?) do %>
     <%= before_heart %> <%= image_tag "heart.webp", class: "h-10 w-10 [@media(min-width:640px)_and_(min-height:500px)]:h-16 [@media(min-width:640px)_and_(min-height:500px)]:w-16 mx-1 inline-block animate-heartbeat", alt: "" %> <%= after_heart %>
   <% end %>
 <% end %>

@@ -1,86 +1,18 @@
 <div id="projects_panel">
 <% if ruby_repos.any? %>
-  <div class="space-y-4">
-    <!-- Desktop: 3 columns -->
-    <div class="hidden lg:flex gap-6">
-      <% column1_repos, column2_repos, column3_repos = [], [], [] %>
-      <% ruby_repos.each_with_index do |repo, index| %>
-        <% [column1_repos, column2_repos, column3_repos][index % 3] << repo %>
-      <% end %>
-      <% [column1_repos, column2_repos, column3_repos].each do |column_repos| %>
-        <div class="flex-1 space-y-6">
-          <% column_repos.each do |repository| %>
-            <%= render "users/repository_tile", repository: repository, user: user, hidden: false %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Tablet: 2 columns -->
-    <div class="hidden md:flex lg:hidden gap-6">
-      <% column1_repos, column2_repos = [], [] %>
-      <% ruby_repos.each_with_index do |repo, index| %>
-        <% [column1_repos, column2_repos][index % 2] << repo %>
-      <% end %>
-      <% [column1_repos, column2_repos].each do |column_repos| %>
-        <div class="flex-1 space-y-6">
-          <% column_repos.each do |repository| %>
-            <%= render "users/repository_tile", repository: repository, user: user, hidden: false %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Mobile: 1 column -->
-    <div class="md:hidden space-y-6">
-      <% ruby_repos.each do |repository| %>
-        <%= render "users/repository_tile", repository: repository, user: user, hidden: false %>
-      <% end %>
-    </div>
-  </div>
+  <%= render layout: "users/columns", locals: { items: ruby_repos } do |repository| %>
+    <%= render "users/repository_tile", repository: repository, history: star_histories[repository.id], user: user, hidden: false %>
+  <% end %>
 <% end %>
 
 <%# Hidden repositories section - only shown to profile owner %>
 <% if hidden_repos.present? && user_signed_in? && current_user == user %>
   <div class="mt-12">
-    <h3 class="text-sm font-semibold text-gray-300 tracking-wide uppercase mb-6 text-center">Hidden</h3>
+    <h3 class="text-sm font-semibold text-gray-300 tracking-wide uppercase mb-6 text-center"><%= t("users.show.hidden") %></h3>
 
-    <!-- Desktop: 3 columns -->
-    <div class="hidden lg:flex gap-6">
-      <% column1_repos, column2_repos, column3_repos = [], [], [] %>
-      <% hidden_repos.each_with_index do |repo, index| %>
-        <% [column1_repos, column2_repos, column3_repos][index % 3] << repo %>
-      <% end %>
-      <% [column1_repos, column2_repos, column3_repos].each do |column_repos| %>
-        <div class="flex-1 space-y-6">
-          <% column_repos.each do |repository| %>
-            <%= render "users/repository_tile", repository: repository, user: user, hidden: true %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Tablet: 2 columns -->
-    <div class="hidden md:flex lg:hidden gap-6">
-      <% column1_repos, column2_repos = [], [] %>
-      <% hidden_repos.each_with_index do |repo, index| %>
-        <% [column1_repos, column2_repos][index % 2] << repo %>
-      <% end %>
-      <% [column1_repos, column2_repos].each do |column_repos| %>
-        <div class="flex-1 space-y-6">
-          <% column_repos.each do |repository| %>
-            <%= render "users/repository_tile", repository: repository, user: user, hidden: true %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Mobile: 1 column -->
-    <div class="md:hidden space-y-6">
-      <% hidden_repos.each do |repository| %>
-        <%= render "users/repository_tile", repository: repository, user: user, hidden: true %>
-      <% end %>
-    </div>
+    <%= render layout: "users/columns", locals: { items: hidden_repos } do |repository| %>
+    <%= render "users/repository_tile", repository: repository, history: star_histories[repository.id], user: user, hidden: true %>
+  <% end %>
   </div>
 <% end %>
 

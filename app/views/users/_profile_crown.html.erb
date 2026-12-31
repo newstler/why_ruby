@@ -1,0 +1,13 @@
+<%#
+  The crown over the avatar of whoever gained the most stars today.
+  Locals:
+    - user: whose avatar it sits on
+%>
+<div class="profile-crown">
+  <% if user.trending_today? %>
+    <%= link_to community_index_path(sort: "trending"), class: "absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 flex flex-col items-center whitespace-nowrap text-amber-500 hover:text-amber-600 transition-colors", data: { turbo_frame: "_top" } do %>
+      <span class="text-[10px] font-bold uppercase tracking-wide"><%= t("users.standings.trending_today") %></span>
+      <%= inline_svg_tag "crown.svg", class: "w-7 h-5 text-amber-400" %>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,18 @@
+<%#
+  Eye button on a card title that hides it from the profile, or shows it again.
+  Locals:
+    - url: the hide resource
+    - params: what identifies the card
+    - hidden: whether it is hidden now
+    - title: tooltip and accessible name
+%>
+<%= button_to url,
+    method: hidden ? :delete : :post,
+    params: params,
+    class: "block p-1 rounded-full bg-gray-100 hover:bg-red-100 text-gray-500 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer",
+    title: title,
+    aria: { label: title },
+    data: { turbo_stream: true, controller: "loading-button" } do %>
+  <%= inline_svg_tag hidden ? "eye.svg" : "eye-off.svg", class: "w-4 h-4", data: { loading_button_target: "icon" } %>
+  <%= inline_svg_tag "spinner.svg", class: "hidden w-4 h-4 animate-spin", data: { loading_button_target: "spinner" } %>
+<% end %>

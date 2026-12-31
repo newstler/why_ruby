@@ -1,0 +1,9 @@
+<%#
+  The community card's chart of stars earned per day, under the profile's total.
+  Rendered once per layout, and replaced by Turbo Stream when something is hidden.
+  Locals:
+    - trend: a User::StarTrending::Trend
+%>
+<div class="profile-trend">
+  <%= render "users/star_lines", trend: trend %>
+</div>

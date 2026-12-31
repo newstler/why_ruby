@@ -1,0 +1,3 @@
+<%= link_to leader.url, title: "#{leader.owner}/#{leader.name}", class: class_names("block truncate py-0.5 font-medium hover:text-red-600", "text-gray-900": !active), data: { turbo_frame: "_top" } do %>
+  <span class="<%= class_names("font-normal", "text-gray-500": !active) %>"><%= leader.owner %>/</span><%= leader.name %>
+<% end %>

@@ -116,7 +116,7 @@
           <% prev_stars = nil %>
           <% snapshots.reverse.each do |snapshot| %>
             <tr>
-              <td class="whitespace-nowrap"><%= snapshot.recorded_on.strftime("%-d %b %Y") %></td>
+              <td class="whitespace-nowrap"><%= snapshot.recorded_on.strftime("%-d %B %Y") %></td>
               <td class="font-medium"><%= number_with_delimiter(snapshot.stars) %></td>
               <td>
                 <% if prev_stars %>

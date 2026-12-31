@@ -7,6 +7,15 @@ class ProjectTest < ActiveSupport::TestCase
     @archived = projects(:archived_project)
   end
 
+  test "stars gained since a record older than a week are not today's" do
+    @project.star_snapshots.delete_all
+    @project.star_snapshots.create!(recorded_on: 2.months.ago.to_date, stars: 10)
+    @project.star_snapshots.create!(recorded_on: Date.current, stars: 500)
+
+    assert_equal 0, @project.stars_gained
+    assert_equal 0, User.daily_stars_earned([ @project.user ]).fetch(@project.user_id).own.last
+  end
+
   test "validates name presence" do
     @project.name = nil
     assert_not @project.valid?
@@ -116,5 +125,25 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "has many star_snapshots" do
     assert @project.star_snapshots.count >= 2
+  end
+
+  test "a profile's projects read their gains in one query" do
+    user = users(:user_with_testimonial)
+    user.projects.destroy_all
+    expected = { "rising" => 7, "falling" => 0, "single" => 0, "stale" => 0 }
+    { "rising" => { 1 => 10, 0 => 17 }, "falling" => { 1 => 9, 0 => 4 }, "single" => { 0 => 5 },
+      "stale" => { 30 => 1, 0 => 50 } }.each do |name, days|
+      project = user.projects.create!(name:, github_url: "https://github.com/x/#{name}", stars: 1)
+      days.each { |ago, stars| project.star_snapshots.create!(recorded_on: Date.current - ago, stars:) }
+    end
+    queries = []
+    count = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("star_snapshots") }
+
+    gains = ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
+      user.reload.visible_ruby_repositories.to_h { [ _1.name, _1.stars_gained ] }
+    end
+
+    assert_equal expected, gains
+    assert_equal 1, queries.size
   end
 end

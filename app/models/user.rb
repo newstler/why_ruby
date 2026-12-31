@@ -5,6 +5,11 @@ class User < ApplicationRecord
   include Costable if defined?(Costable)
   include User::Geocodable
   include User::GithubSyncable
+  include User::Contributing
+  include User::StarTrending
+  include User::ContributionSyncable
+  include User::ProfileSorting
+  include User::Ranking
 
   # Associations
   has_many :posts, dependent: :destroy
@@ -17,8 +22,13 @@ class User < ApplicationRecord
   has_many :visible_projects, -> { visible.by_pushed_at }, class_name: "Project"
   has_many :hidden_projects, -> { hidden.active.by_pushed_at }, class_name: "Project"
   has_many :chats, dependent: :destroy
+  has_many :articles, dependent: :destroy
   has_many :memberships, dependent: :destroy
+  has_many :sent_invitations, class_name: "Membership", foreign_key: :invited_by_id,
+    inverse_of: :invited_by, dependent: :nullify
   has_many :teams, through: :memberships
+  has_one :personal_team, class_name: "Team", foreign_key: :personal_owner_id,
+    inverse_of: :personal_owner, dependent: :nullify
 
   has_one_attached :avatar
 
@@ -31,6 +41,8 @@ class User < ApplicationRecord
   # Callbacks
   before_save :precompute_bio_html, if: :will_save_change_to_bio?
   after_save :enqueue_location_normalization, if: :saved_change_to_location?
+  MAP_CACHE_KEY = "community_map_data/v2"
+
   after_save :purge_avatar, if: :remove_avatar
   after_commit :invalidate_map_cache, if: -> {
     saved_change_to_latitude? || saved_change_to_longitude? ||
@@ -117,11 +129,11 @@ class User < ApplicationRecord
   end
 
   def visible_ruby_repositories
-    visible_projects.to_a
+    Project.preload_stars_gained(visible_projects.to_a)
   end
 
   def hidden_ruby_repositories
-    hidden_projects.to_a
+    Project.preload_stars_gained(hidden_projects.to_a)
   end
 
   def hide_repository!(repo_url)
@@ -129,6 +141,8 @@ class User < ApplicationRecord
     return unless project && !project.hidden?
     project.update!(hidden: true)
     recalculate_visible_stats!
+    invalidate_map_cache
+    forget_daily_stars
   end
 
   def unhide_repository!(repo_url)
@@ -136,11 +150,13 @@ class User < ApplicationRecord
     return unless project && project.hidden?
     project.update!(hidden: false)
     recalculate_visible_stats!
+    invalidate_map_cache
+    forget_daily_stars
   end
 
   def recalculate_visible_stats!
     visible = projects.visible
-    gained = visible.sum { |p| p.stars_gained }
+    gained = Project.preload_stars_gained(visible.to_a).sum(&:stars_gained)
     update!(
       github_repos_count: visible.count,
       github_stars_sum: visible.sum(:stars),
@@ -232,6 +248,9 @@ class User < ApplicationRecord
 
     # Fetch and update GitHub data on every sign in
     user.sync_github_data_from_oauth!(auth)
+
+    # A first fetch can take minutes, so it never runs during sign-in.
+    UpdateContributionsJob.perform_later(user.id) if user.persisted? && user.contributions_synced_at.nil?
 
     user
   end
@@ -347,7 +366,7 @@ class User < ApplicationRecord
   end
 
   def invalidate_map_cache
-    Rails.cache.delete("community_map_data")
+    Rails.cache.delete(MAP_CACHE_KEY)
   end
 
   def purge_avatar

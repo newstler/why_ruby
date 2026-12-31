@@ -1,0 +1,5 @@
+<div id="<%= prefix %>infinite-scroll-pagination" data-infinite-scroll-target="pagination" class="hidden">
+  <% if next_url %>
+    <%= link_to t(".next"), next_url, rel: "next" %>
+  <% end %>
+</div>

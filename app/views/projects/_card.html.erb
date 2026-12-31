@@ -1,0 +1,32 @@
+<%#
+  One project of the community and the members behind it.
+  Locals:
+    - project: a CommunityProject
+%>
+<%# Two blocks, so the line breaks after the slash before it breaks inside a word. %>
+<% title = safe_join([ tag.span("#{project.owner}/", class: "inline-block max-w-full font-normal text-gray-500"),
+     tag.span(project.name, class: "inline-block max-w-full") ]) %>
+
+<%= render layout: "users/repository_card", locals: {
+      url: project.url,
+      title: title,
+      stars: project.stars,
+      gained: project.gained,
+      description: project.description
+    } do %>
+  <%= star_heatmap(project.history) if project.history %>
+
+  <%# Above the card-wide link, so that each person can be opened. %>
+  <ul class="relative z-10 flex flex-wrap items-center gap-2.5 pt-1" aria-label="<%= t("projects.card.members") %>">
+    <% project.members.first(8).each do |member| %>
+      <li>
+        <%= link_to community_user_url(member), class: "group/member block", title: member.display_name, aria: { label: member.display_name }, data: { turbo_frame: "_top" } do %>
+          <%= render "shared/gem_avatar", user: member, size: "w-7 h-[25px]", text_size: "text-xs", show_open_to_work: false, border_color: "text-gray-200 group-hover/member:text-red-600 transition-colors" %>
+        <% end %>
+      </li>
+    <% end %>
+    <% if project.members.size > 8 %>
+      <li class="text-gray-400">+<%= project.members.size - 8 %></li>
+    <% end %>
+  </ul>
+<% end %>
