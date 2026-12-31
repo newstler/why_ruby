@@ -39,8 +39,8 @@ module User::Ranking
     end
   end
 
-  # This person's place among everyone public, in each ranking they have something to show in.
-  # Equal numbers share a place.
+  # This person's place among everyone public, in each ranking they have something to show in,
+  # best place first. Equal numbers share a place.
   def standings
     return [] unless public?
 
@@ -50,7 +50,7 @@ module User::Ranking
 
       ahead = User.visible.where("#{RANKINGS.fetch(ranking)} > ?", value).count
       Standing.new(ranking:, place: ahead + 1, value:)
-    end
+    end.sort_by.with_index { |standing, order| [ standing.place, order ] }
   end
 
   # Whether this person leads today's gains among everyone public.
