@@ -39,14 +39,14 @@ module User::NewsSubscribing
     unless public?
       return { first_name: first_name, recap_line: I18n.t("users.recap_line.private"),
         profile_url: Issue.site_url(Rails.env.production? ? "/" : "/community"),
-        unsubscribe_url: Issue.site_url(Rails.env.production? ? "/" : "/community") }
+        unsubscribe_url: news_unsubscribe_url }
     end
 
     merged_prs ||= Issue.shown_pull_requests(Time.utc(2026).all_year)
       .sum { |(user_id, _), count| user_id == id ? count : 0 }
 
     { first_name: first_name, recap_line: recap_line(merged_prs:), profile_url: news_profile_url,
-      unsubscribe_url: Issue.site_url("/#{'community/' unless Rails.env.production?}#{to_param}") }
+      unsubscribe_url: news_unsubscribe_url }
   end
 
   # Their year in a line, leaving out whatever there is none of.
@@ -60,6 +60,10 @@ module User::NewsSubscribing
 
   def news_profile_url
     Issue.site_url("/#{'community/' unless Rails.env.production?}#{to_param}")
+  end
+
+  def news_unsubscribe_url
+    Issue.site_url(Rails.application.routes.url_helpers.newsletter_unsubscribe_path(newsletter_unsubscribe_token))
   end
 
   def sync_news_preference_later

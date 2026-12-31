@@ -15,6 +15,21 @@ class NewsletterMailerTest < ActionMailer::TestCase
     assert_match "#{label}: #{leader.display_name}", mail.text_part.decoded
   end
 
+  test "the unsubscribe link of a test send unsubscribes, for public and private profiles" do
+    travel_to Time.zone.local(2026, 12, 31, 12)
+    issue = Issue.build_recap!(author: users(:admin_user))
+    user = users(:user_with_testimonial)
+
+    [ true, false ].each do |visible|
+      user.update!(public: visible)
+      mail = issue.test_email(to: "owner@example.com", as: user)
+      token = mail.text_part.decoded[%r{/newsletter/unsubscribe/(\S+)}, 1]
+
+      assert token, "no unsubscribe link"
+      assert_equal user, User.find_signed(token, purpose: :newsletter_unsubscribe)
+    end
+  end
+
   test "test send carries the reader's own name, stats and profile" do
     travel_to Time.zone.local(2026, 12, 31, 12)
     issue = Issue.build_recap!(author: users(:admin_user))
