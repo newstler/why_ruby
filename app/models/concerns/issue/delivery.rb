@@ -3,6 +3,7 @@ module Issue::Delivery
   extend ActiveSupport::Concern
 
   SEGMENT_NAME = "Receive news"
+  TEST_SEGMENT_NAME = "Test send"
   CONTACT_PROPERTIES = %w[recap_line profile_url].freeze
   # Filled in by Resend for each contact. The fallbacks are for a contact with no value.
   MERGE_TAGS = {
@@ -21,6 +22,18 @@ module Issue::Delivery
   # A copy to one address, filled in with +as+'s own name and numbers.
   def test_email(to:, as:)
     NewsletterMailer.issue(self, to:, personal: as ? as.news_personalization : MERGE_TAGS)
+  end
+
+  # A test that goes the way the real send does: contact, merge tags, Resend's own
+  # unsubscribe link and webhook. Its segment holds +to+ and nobody else.
+  def send_test_broadcast!(to:, as:)
+    client = ResendClient.new
+    segment = find_or_create_segment!(client, TEST_SEGMENT_NAME)
+    ensure_contact_properties!(client)
+    put_test_contact!(client, segment, to:, as:)
+
+    broadcast = create_broadcast(client, segment:, subject: "[Test] #{sections['subject']}", name: "Test: #{post.title}")
+    client.post("/broadcasts/#{broadcast}/send")
   end
 
   # Makes the Resend segment hold exactly the people who receive news.
@@ -88,12 +101,47 @@ module Issue::Delivery
 
   def create_and_send_broadcast(client)
     sync_contacts!(client)
-    mail = NewsletterMailer.issue(self, to: "everyone@example.com", personal: MERGE_TAGS)
-    broadcast = client.post("/broadcasts",
-      segment_id: Setting.get(:resend_segment_id), from: ResendClient.from, subject: sections["subject"],
-      name: post.title, html: mail.html_part.decoded, text: mail.text_part.decoded)
-    update!(resend_broadcast_id: broadcast.fetch("id"))
+    broadcast = create_broadcast(client, segment: Setting.get(:resend_segment_id), subject: sections["subject"], name: post.title)
+    update!(resend_broadcast_id: broadcast)
     client.post("/broadcasts/#{resend_broadcast_id}/send")
+  end
+
+  # The new broadcast's id; nothing has left yet.
+  def create_broadcast(client, segment:, subject:, name:)
+    mail = NewsletterMailer.issue(self, to: "everyone@example.com", personal: MERGE_TAGS)
+    client.post("/broadcasts", segment_id: segment, from: ResendClient.from, subject:, name:,
+      html: mail.html_part.decoded, text: mail.text_part.decoded).fetch("id")
+  end
+
+  def put_test_contact!(client, segment, to:, as:)
+    personal = as.news_personalization
+    attributes = { first_name: personal[:first_name] || "there", properties: personal.slice(:recap_line, :profile_url) }
+    path = ResendClient.contact_path(to)
+    existing = find_contact(client, path)
+
+    # Resend would skip them without a word.
+    raise Issue::Error, I18n.t("issues.delivery.test_unsubscribed", email: to) if existing && existing["unsubscribed"]
+
+    client.list("/contacts", segment_id: segment).map { _1["email"] }.reject { _1.casecmp?(to) }.each do |other|
+      client.delete("#{ResendClient.contact_path(other)}/segments/#{segment}")
+    end
+
+    if existing
+      client.patch(path, attributes)
+      client.post("#{path}/segments/#{segment}")
+    else
+      client.post("/contacts", attributes.merge(email: to, unsubscribed: false, segments: [ { id: segment } ]))
+    end
+  end
+
+  def find_contact(client, path)
+    client.get(path)
+  rescue ResendClient::Error => e
+    raise unless e.status == 404
+  end
+
+  def find_or_create_segment!(client, name)
+    client.list("/segments").find { _1["name"] == name }&.fetch("id") || client.post("/segments", name:).fetch("id")
   end
 
   # Anything but a draft has already left, or was stopped by hand.

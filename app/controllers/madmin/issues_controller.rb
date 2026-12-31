@@ -42,8 +42,17 @@ module Madmin
     end
 
     def test_email
-      @issue.test_email(to: current_admin.email, as: @issue.post.user).deliver_now
-      done :tested, email: current_admin.email
+      to = current_admin.email
+      as = User.find_by(email: to) || @issue.post.user
+
+      if ResendClient.enabled?
+        @issue.send_test_broadcast!(to:, as:)
+      else
+        @issue.test_email(to:, as:).deliver_now
+      end
+      done :tested, email: to
+    rescue ResendClient::Error, Issue::Error, Net::SMTPError => e
+      redirect_to main_app.madmin_issue_path(@issue), alert: e.message
     end
 
     def deliver

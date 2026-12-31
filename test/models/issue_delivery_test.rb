@@ -95,9 +95,61 @@ class IssueDeliveryTest < ActiveSupport::TestCase
     assert @issue.sent_at
   end
 
+  test "a test goes the way the real send does, to one address only" do
+    stub_test_segment(contact: { status: 404, body: { message: "not found" }.to_json },
+      in_segment: [ { id: "c9", email: "someone-else@example.com" } ])
+
+    @issue.send_test_broadcast!(to: @member.email, as: @member)
+
+    assert_requested(:post, "#{API}/contacts") do |request|
+      body = JSON.parse(request.body)
+      body["email"] == @member.email && body["segments"] == [ { "id" => "seg_test" } ] && body["properties"]["recap_line"].present?
+    end
+    assert_requested :delete, "#{API}/contacts/someone-else%40example.com/segments/seg_test"
+    assert_requested(:post, "#{API}/broadcasts") do |request|
+      body = JSON.parse(request.body)
+      body["segment_id"] == "seg_test" && body["subject"].start_with?("[Test] ") &&
+        body["html"].include?("{{{contact.recap_line") && body["html"].include?("{{{RESEND_UNSUBSCRIBE_URL}}}")
+    end
+    assert_requested :post, "#{API}/broadcasts/bc_1/send"
+    assert_nil @issue.reload.sent_at
+    assert_nil @issue.resend_broadcast_id
+    assert_equal "seg_1", Setting.instance.resend_segment_id
+  end
+
+  test "a test refreshes a contact already in Resend without re-subscribing it" do
+    stub_test_segment(contact: { status: 200, body: { id: "c1", email: @member.email, unsubscribed: false }.to_json })
+
+    @issue.send_test_broadcast!(to: @member.email, as: @member)
+
+    assert_requested(:patch, "#{API}/contacts/#{ERB::Util.url_encode(@member.email)}") do |request|
+      !JSON.parse(request.body).key?("unsubscribed")
+    end
+    assert_requested :post, "#{API}/contacts/#{ERB::Util.url_encode(@member.email)}/segments/seg_test"
+  end
+
+  test "a test to an unsubscribed address says so instead of sending nothing" do
+    stub_test_segment(contact: { status: 200, body: { id: "c1", email: @member.email, unsubscribed: true }.to_json })
+
+    error = assert_raises(Issue::Error) { @issue.send_test_broadcast!(to: @member.email, as: @member) }
+
+    assert_match "unsubscribed", error.message
+    assert_not_requested :post, "#{API}/broadcasts"
+  end
+
   test "an unpublished article is not sent" do
     @issue.post.update!(published: false)
 
     assert_raises(Issue::NotPublished) { @issue.send_broadcast! }
+  end
+
+  private
+
+  def stub_test_segment(contact:, in_segment: [])
+    stub_request(:get, "#{API}/segments").with(query: hash_including("limit" => "100"))
+      .to_return(status: 200, body: { data: [ { id: "seg_test", name: "Test send" } ], has_more: false }.to_json)
+    stub_request(:get, "#{API}/contacts").with(query: hash_including("segment_id" => "seg_test"))
+      .to_return(status: 200, body: { data: in_segment, has_more: false }.to_json)
+    stub_request(:get, "#{API}/contacts/#{ERB::Util.url_encode(@member.email)}").to_return(contact)
   end
 end

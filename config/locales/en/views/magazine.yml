@@ -18,6 +18,9 @@ en:
         syncing: Syncing contacts. Reload in a minute to see the result.
         tested: Test sent to %{email}
   issues:
+    delivery:
+      test_unsubscribed: '%{email} is unsubscribed in Resend, so a test would not
+        arrive. Turn "Receive news" back on for that member, then try again.'
     recap:
       email_intro: |-
         It's 31 December, and I've got a small present for you before the fireworks.

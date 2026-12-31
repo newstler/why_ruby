@@ -8,7 +8,7 @@ class MadminIssueNavigationTest < ActionDispatch::IntegrationTest
   end
 
   test "the sidebar leads to the magazine" do
-    get "/madmin"
+    get "/madmin/issues"
 
     assert_select "aside a[href=?]", "/madmin/issues"
   end
