@@ -30,6 +30,19 @@ namespace :madmin do
   resources :teams
 
   # Content management
+  resources :issues, only: [ :index, :show, :create, :update ] do
+    member do
+      post :draft
+      post :publish
+      post :test_email
+      post :deliver
+      post :sync
+      post :recompute
+      post :exclude
+      post :restore
+      get :email_preview
+    end
+  end
   resources :posts
   resources :categories
   resources :comments

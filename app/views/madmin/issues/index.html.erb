@@ -1,0 +1,11 @@
+<div class="max-w-3xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-bold text-dark-50"><%= t(".heading") %></h1>
+    <%= button_to t(".create"), main_app.madmin_issues_path, class: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg cursor-pointer" %>
+  </div>
+  <ul class="space-y-3">
+    <% @issues.each do |issue| %>
+      <li class="card-bg p-4"><%= link_to issue.post.title, main_app.madmin_issue_path(issue), class: "text-dark-100 font-semibold hover:underline" %></li>
+    <% end %>
+  </ul>
+</div>

@@ -6,6 +6,7 @@ class NewsletterUnsubscribesController < ApplicationController
 
     if @user
       @user.update!(unsubscribed_from_newsletter: true)
+      @user.sync_news_preference_later
       @success = true
     else
       @success = false

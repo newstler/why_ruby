@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_31_120000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -154,6 +154,23 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
     t.string "user_id", null: false
     t.index ["contributed_repository_id"], name: "index_hidden_contributions_on_contributed_repository_id"
     t.index ["user_id", "contributed_repository_id"], name: "idx_on_user_id_contributed_repository_id_2e437d148a", unique: true
+  end
+
+  create_table "issues", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
+    t.datetime "contacts_synced_at"
+    t.datetime "created_at", null: false
+    t.json "excluded", default: [], null: false
+    t.json "figures", default: {}, null: false
+    t.date "period_end", null: false
+    t.date "period_start", null: false
+    t.string "post_id", null: false
+    t.string "resend_broadcast_id"
+    t.json "sections", default: {}, null: false
+    t.text "send_error"
+    t.datetime "sending_started_at"
+    t.datetime "sent_at"
+    t.datetime "updated_at", null: false
+    t.index ["post_id"], name: "index_issues_on_post_id", unique: true
   end
 
   create_table "languages", id: :string, default: -> { "uuid7()" }, force: :cascade do |t|
@@ -539,6 +556,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
     t.string "litestream_replica_key_id"
     t.string "mail_from"
     t.boolean "public_chats", default: true, null: false
+    t.string "resend_api_key"
+    t.string "resend_from"
+    t.string "resend_segment_id"
+    t.string "resend_webhook_secret"
     t.string "smtp_address"
     t.string "smtp_password"
     t.string "smtp_username"
@@ -702,6 +723,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_30_220000) do
   add_foreign_key "contribution_snapshots", "users"
   add_foreign_key "hidden_contributions", "contributed_repositories"
   add_foreign_key "hidden_contributions", "users"
+  add_foreign_key "issues", "posts"
   add_foreign_key "memberships", "teams"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"

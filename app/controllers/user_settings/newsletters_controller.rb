@@ -3,6 +3,7 @@ class UserSettings::NewslettersController < ApplicationController
 
   def update
     current_user.update!(unsubscribed_from_newsletter: !current_user.unsubscribed_from_newsletter)
+    current_user.sync_news_preference_later
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [

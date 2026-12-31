@@ -1,0 +1,134 @@
+<% content_for(:full_title) { community_page_title(@post.title) } %>
+<% image = "#{request.base_url}/email/recap-2026.png" %>
+
+<%= render "users/community_nav" %>
+
+<% content_for :head do %>
+  <meta name="description" content="<%= @issue.sections["tagline"] %>">
+  <link rel="canonical" href="<%= magazine_canonical_url(@post) %>">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="<%= magazine_canonical_url(@post) %>">
+  <meta property="og:title" content="<%= @post.title %>">
+  <meta property="og:description" content="<%= @issue.sections["tagline"] %>">
+  <meta property="og:image" content="<%= image %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= @post.title %>">
+  <meta name="twitter:description" content="<%= @issue.sections["tagline"] %>">
+  <meta name="twitter:image" content="<%= image %>">
+<% end %>
+
+<article class="max-w-4xl mx-auto">
+  <% unless @post.published? %>
+    <p class="mb-4 text-sm font-medium text-gray-500"><%= t("posts.draft") %></p>
+  <% end %>
+
+  <header class="relative overflow-hidden rounded-2xl bg-[oklch(20%_0.07_285)] px-6 py-16 md:px-12 md:py-24 text-center text-white">
+    <%= image_tag "recap/fireworks.svg", alt: "", class: "pointer-events-none absolute inset-0 h-full w-full object-cover" %>
+    <div class="relative">
+      <p class="text-lg md:text-2xl font-semibold text-[oklch(85%_0.13_85)]"><%= t(".new_year") %></p>
+      <h1 class="mt-4 text-4xl md:text-6xl font-black tracking-tight text-balance"><%= @post.title %></h1>
+      <p class="mx-auto mt-5 max-w-xl text-base md:text-lg text-white/80"><%= @issue.sections["tagline"] %></p>
+    </div>
+  </header>
+
+  <section class="mx-auto mt-12 max-w-2xl">
+    <div class="prose prose-lg max-w-none"><%= safe_markdown_content(@issue.sections["letter"]) %></div>
+
+    <% if @post.user %>
+      <%= link_to community_user_canonical_url(@post.user), class: "group mt-8 flex items-center gap-3" do %>
+        <%= render "shared/gem_avatar", user: @post.user, size: "w-12 h-[43px]", text_size: "text-lg", thick_border: true, badge_size: "tiny" %>
+        <span class="font-bold text-gray-900 group-hover:text-red-600"><%= @post.user.display_name %></span>
+      <% end %>
+    <% end %>
+
+    <div class="mt-8">
+      <% if user_signed_in? %>
+        <%= link_to t(".see_your_stats"), community_user_canonical_url(current_user), class: "inline-block rounded-lg bg-red-600 px-6 py-3 font-bold text-white hover:bg-red-700" %>
+      <% else %>
+        <%= render "shared/github_signin_button", label: t(".sign_in_for_stats"), return_to: community_root_canonical_url %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="mt-16" aria-labelledby="numbers">
+    <h2 id="numbers" class="text-3xl font-black text-gray-900"><%= t(".numbers") %></h2>
+    <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3">
+      <% %w[members joined merged_prs repositories stars_gained testimonials].each do |key| %>
+        <div class="flex flex-col-reverse justify-end">
+          <dt class="mt-1 text-sm text-gray-600"><%= t(".figures.#{key}") %></dt>
+          <dd class="text-4xl md:text-6xl font-black tabular-nums tracking-tight text-red-600"><%= number_with_delimiter(@issue.figures[key]) %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+
+  <section class="mt-16" aria-labelledby="people">
+    <h2 id="people" class="text-3xl font-black text-gray-900"><%= t(".people") %></h2>
+    <p class="mt-2 text-sm text-gray-500"><%= t(".standings_note") %></p>
+    <div class="mt-6 grid gap-x-10 gap-y-10 md:grid-cols-2">
+      <% Issue::Figures::PEOPLE_RANKINGS.each do |ranking| %>
+        <% rows = @issue.people_rows(ranking) %>
+        <% next if rows.empty? %>
+        <div data-ranking="<%= ranking %>">
+          <h3 class="border-b-2 border-gray-900 pb-2 font-bold text-gray-900"><%= t("users.awards.#{ranking}") %></h3>
+          <ol class="divide-y divide-gray-200">
+            <% rows.each do |row| %>
+              <li class="flex items-center gap-3 py-2">
+                <%= link_to community_user_canonical_url(row.user), class: "group flex min-w-0 flex-1 items-center gap-2" do %>
+                  <%= render "shared/gem_avatar", user: row.user, size: "w-8 h-[29px]", text_size: "text-xs", show_open_to_work: false, thick_border: true %>
+                  <span class="truncate font-medium text-gray-900 group-hover:text-red-600"><%= row.user.display_name %></span>
+                <% end %>
+                <%= spark_line(row.weekly) %>
+                <span class="flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-gray-700"><%= award_value(ranking, row.value) %></span>
+              </li>
+            <% end %>
+          </ol>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="mt-16" aria-labelledby="projects">
+    <h2 id="projects" class="text-3xl font-black text-gray-900"><%= t(".projects") %></h2>
+    <div class="mt-6 grid gap-x-10 gap-y-10 md:grid-cols-2">
+      <% Issue::Figures::PROJECT_SORTS.each do |sort| %>
+        <% rows = @issue.project_rows(sort) %>
+        <% next if rows.empty? %>
+        <div data-ranking="<%= sort %>">
+          <h3 class="border-b-2 border-gray-900 pb-2 font-bold text-gray-900"><%= t("projects.awards.#{sort}") %></h3>
+          <ol class="divide-y divide-gray-200">
+            <% rows.each do |row| %>
+              <li class="flex items-center gap-3 py-2">
+                <%= link_to safe_external_url(row.url), class: "group min-w-0 flex-1", target: "_blank", rel: "noopener" do %>
+                  <span class="block truncate font-medium text-gray-900 group-hover:text-red-600"><%= row.name %></span>
+                  <span class="block truncate text-xs text-gray-500"><%= row.owner %></span>
+                <% end %>
+                <%= spark_line(row.weekly) %>
+                <span class="flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-gray-700"><%= award_value(sort, row.value) %></span>
+              </li>
+            <% end %>
+          </ol>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="mx-auto mt-16 max-w-2xl" aria-labelledby="news">
+    <h2 id="news" class="text-3xl font-black text-gray-900"><%= t(".news") %></h2>
+    <div class="prose prose-lg mt-4 max-w-none"><%= safe_markdown_content(@issue.sections["news"]) %></div>
+    <p class="mt-6 text-gray-600"><%= @issue.sections["reminder"] %></p>
+  </section>
+
+  <section class="mt-16 mb-12 rounded-2xl bg-[oklch(20%_0.07_285)] px-6 py-10 md:px-12 text-white" aria-labelledby="next">
+    <h2 id="next" class="text-3xl font-black"><%= t(".next_steps") %></h2>
+    <p class="mt-3 max-w-xl text-white/80"><%= @issue.sections["next_steps"] %></p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <%= link_to t(".add_email"), user_signed_in? ? community_user_canonical_url(current_user) : community_root_canonical_url,
+            class: "rounded-lg bg-red-600 px-6 py-3 font-bold text-white hover:bg-red-700" %>
+      <%= link_to t(".invite"), "mailto:?subject=#{url_encode(@post.title)}&body=#{url_encode(t('.invite_body', url: magazine_canonical_url(@post)))}",
+            class: "rounded-lg border border-white/40 px-6 py-3 font-bold text-white hover:bg-white/10" %>
+    </div>
+  </section>
+
+  <%= render "posts/comments" %>
+</article>

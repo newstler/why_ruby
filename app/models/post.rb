@@ -20,6 +20,7 @@ class Post < ApplicationRecord
   has_and_belongs_to_many :tags
   has_many :comments, dependent: :destroy
   has_many :reports, dependent: :destroy
+  has_one :issue, dependent: :destroy
 
   # ActiveStorage attachments
   has_one_attached :featured_image  # For all posts (articles, links, and success stories)
@@ -182,6 +183,9 @@ class Post < ApplicationRecord
   def regenerate_summary_if_needed
     # Only regenerate summary if content/title/url changed and summary wasn't manually changed
     # This prevents overwriting manually edited summaries
+    # A magazine issue's summary is written by hand.
+    return if issue
+
     if (saved_change_to_content? || saved_change_to_title? || saved_change_to_url?) &&
        !saved_change_to_summary?
       GenerateSummaryJob.perform_later(self, force: true)
